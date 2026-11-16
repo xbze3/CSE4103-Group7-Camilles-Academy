@@ -1,0 +1,180 @@
+# Database Design
+
+The platform stores its data in **MySQL 8** (8.0 or 8.4 LTS).
+The schema implements the relational design in Design Specifications section 2.4 for the parts covered so far: campuses, users, cross-campus access, guardian links, subject classes, enrolments, sessions, settings and the audit log.
+
+## Why MySQL
+
+The Design Specifications name both MongoDB Atlas and MySQL; this implementation uses MySQL.
+
+- Section 2.4 describes a relational design: tables with primary and foreign keys, written so it "can be translated into SQL".
+- Its rules are relational constraints that MySQL enforces itself: unique user identifiers and emails, no duplicate active enrolment, every class on exactly one campus, history kept when accounts are deactivated.
+- SRS 5.2 requires ACID transactions for multi-step changes, such as a record change together with its audit entry.
+  InnoDB transactions and row locks provide this directly.
+- Campus isolation, enrolment checks and reports are joins across users, classes and enrolments, which is what a relational database does best.
+
+## Entity relationships
+
+```mermaid
+erDiagram
+    campuses ||--o{ users : "primary campus"
+    campuses ||--o{ subject_classes : hosts
+    campuses ||--o{ campus_access : "grants access to"
+    users ||--o{ campus_access : "is granted"
+    users ||--o{ subject_classes : teaches
+    users ||--o{ enrollments : "student in"
+    subject_classes ||--o{ enrollments : contains
+    users ||--o{ guardian_links : "guardian of"
+    users ||--o{ guardian_links : "linked student"
+    users ||--o{ sessions : "signs in with"
+    users ||--o{ audit_logs : "acts in"
+    campuses ||--o{ audit_logs : "scopes"
+    campuses ||--o{ id_counters : "numbers users for"
+```
+
+## Tables
+
+### `campuses`
+
+The four campuses: Soesdyke (`SOE`), Diamond (`DIA`), Crane (`CRA`) and Lusignan (`LUS`).
+They are inserted by the first migration because they are part of the installation, not something administrators create.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | INT PK | |
+| `code` | CHAR(3) unique | Used in user codes. |
+| `name` | VARCHAR unique | |
+
+### `users`
+
+One row per account, for every role.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | INT PK | Internal id used in URLs. |
+| `user_code` | VARCHAR unique | Public id such as `DIA-STU-26-0042`. |
+| `campus_id` | FK `campuses` | Primary campus. |
+| `name`, `email` | VARCHAR | Email is unique and stored lower-case. |
+| `password_hash` | VARCHAR | Argon2id hash; never returned by the API. |
+| `role` | ENUM | `admin`, `teacher`, `student`, `parent`. |
+| `academy_wide` | BOOLEAN | Four-campus administrator. A CHECK constraint allows it only for `admin`. |
+| `status` | ENUM | `active` or `inactive`. Accounts are deactivated, never deleted. |
+| `must_change_password` | BOOLEAN | Set for new accounts and password resets. |
+| `last_login_at`, `created_by`, `created_at`, `updated_at` | | |
+
+### `id_counters`
+
+Issues the sequence part of user codes, one row per campus, role and year.
+The increment is a single atomic statement (`INSERT ... ON DUPLICATE KEY UPDATE last_sequence = LAST_INSERT_ID(last_sequence + 1)`), so two accounts created at the same moment can never get the same code.
+The unique index on `users.user_code` is a second guarantee.
+
+### `campus_access`
+
+Explicitly authorises a user to work on a campus other than their primary one (Design Spec 2.4, CampusAccess).
+
+| Column | Notes |
+| --- | --- |
+| `user_id`, `campus_id` | |
+| `access_role` | `admin`, `teacher` or `student`; must match the account role. |
+| `status` | `active` or `revoked`. Revoked grants are kept for history. |
+| `granted_by`, `revoked_by`, `created_at`, `revoked_at` | |
+
+### `guardian_links`
+
+Verified parent/guardian to student links (Design Spec 2.4, GuardianLink).
+A parent can see a student only through a `verified` link; `removed` links are kept for history.
+
+### `subject_classes`
+
+| Column | Notes |
+| --- | --- |
+| `campus_id` | Exactly one campus per class. |
+| `teacher_id` | Assigned teacher. |
+| `code` | Unique together with `academic_period`. |
+| `name`, `subject`, `academic_period` | |
+| `status` | `active` or `archived`; archived classes are read-only. |
+
+### `enrollments`
+
+Links students to classes.
+Rows are never deleted; withdrawing sets `status = 'withdrawn'` with `withdrawn_at` and `withdrawn_by`.
+
+### `sessions`
+
+Server-side record of each sign-in.
+The cookie carries a signed token naming the session; the row lets the server end it on logout, password change, password reset or deactivation, and enforces the idle timeout through `last_seen_at`.
+
+### `settings`
+
+Overrides for the system settings.
+Defaults and allowed ranges are defined in code (`backend/src/modules/admin/settings.service.js`), so the table only holds values an administrator changed.
+
+### `audit_logs`
+
+Append-only record of authentication events, denied access, account, permission, class and enrolment changes, and settings changes (REQ-141 to REQ-144).
+
+| Column | Notes |
+| --- | --- |
+| `actor_id` | Who did it (null for anonymous events such as a failed login with an unknown email). |
+| `event_type` | For example `USER_ROLE_CHANGED`. |
+| `record_type`, `record_id` | The affected record. |
+| `campus_id` | Campus the entry belongs to; campus administrators only see their campuses' entries. |
+| `old_value`, `new_value` | JSON snapshots of what changed. |
+| `ip`, `created_at` | |
+
+Indexes on `created_at`, `(actor_id, created_at)`, `(event_type, created_at)`, `(campus_id, created_at)` and `(record_type, record_id)` keep searches fast.
+
+## Integrity rules enforced by the database
+
+| Rule | How |
+| --- | --- |
+| Unique user identifiers and emails | Unique indexes on `users.user_code` and `users.email`. |
+| No duplicate active enrolment | Stored generated column `active_key` (1 when active, NULL otherwise) with a unique index on `(student_id, class_id, active_key)`. MySQL has no partial indexes, and NULLs never collide, so any number of withdrawn rows can coexist with one active row. |
+| One active campus grant and one verified guardian link per pair | Same generated-column technique on `campus_access` and `guardian_links`. |
+| Class codes unique per academic period | Unique index on `(code, academic_period)`. |
+| Academy-wide access only for administrators | CHECK constraint on `users`. |
+| History survives deactivation | Foreign keys without cascading deletes; the application never deletes users, classes or enrolments. |
+| Audit entries cannot change | `BEFORE UPDATE` and `BEFORE DELETE` triggers on `audit_logs` raise an error. |
+
+Every multi-step change runs in one transaction together with its audit entry.
+
+## Migrations and seed data
+
+Migrations live in `backend/src/db/migrations` and run with Knex:
+
+```bash
+npm run migrate            # apply all pending migrations
+npm run migrate:status     # list applied and pending migrations
+npm run migrate:rollback   # roll everything back (development only)
+npm run seed               # replace all data with the demo school (refuses in production)
+npm run db:reset           # rollback, migrate and seed in one go
+```
+
+Never edit a migration that has already been shared; add a new one instead.
+
+### Audit triggers and MySQL privileges
+
+When binary logging is on (the default in MySQL 8), a user without the `SUPER` privilege may only create triggers if `log_bin_trust_function_creators` is enabled.
+If the migration user lacks that right, the migration prints a warning and continues without the two `audit_logs` triggers; the API still never edits or deletes audit entries.
+To install the triggers, run once as the MySQL root user:
+
+```sql
+SET GLOBAL log_bin_trust_function_creators = 1;
+```
+
+Then run `npm run migrate:rollback && npm run migrate`.
+
+## Tables for other components
+
+These Design Spec 2.4 tables belong to teammates' components and will be added in their own migrations.
+They should reference the tables above:
+
+| Planned table | Owner | Should reference |
+| --- | --- | --- |
+| `tests`, `questions`, `attempts`, `responses` | Morando Edwards | `subject_classes.id`, `users.id` (student) |
+| `grades` | Morando Edwards | `users.id` (student), `subject_classes.id`; record grade changes with `audit.service.js` |
+| `resource_categories`, `resources` | Clarence Lucius | `subject_classes.id`, `users.id` (teacher) |
+| `assignments`, `assignment_submissions` | Clarence Lucius | `subject_classes.id`, `users.id` (student) |
+| `announcements`, `activity_events` | Not yet assigned | `users.id`, `campuses.id` |
+
+Conventions: `snake_case` names, `INT UNSIGNED` foreign keys, `DATETIME(3)` timestamps in UTC, a `status` column instead of deleting rows, and the generated-column technique for "only one active row" rules.
