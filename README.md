@@ -1,1 +1,186 @@
 # CSE4103 - Applied Project - Prototype
+
+E-Learning Management Platform prototype for Camille's Academy Inc., built by Group 7.
+
+The platform gives students, teachers, administrators and parents/guardians one place to manage learning resources, online assessments, grading and academic records across the academy's four campuses: Soesdyke, Diamond, Crane and Lusignan.
+The requirements and design are in [`docs/`](docs/).
+
+## Contents
+
+- [Repository structure](#repository-structure)
+- [Technology](#technology)
+- [Getting started](#getting-started)
+- [Running the tests](#running-the-tests)
+- [API overview](#api-overview)
+- [Team responsibilities](#team-responsibilities)
+- [Project documents](#project-documents)
+
+## Repository structure
+
+```text
+.
+├── backend/     Node.js + Express REST API and MySQL schema (see backend/README.md)
+├── frontend/    React frontend (placeholder, see frontend/README.md)
+└── docs/        Project Plan, SRS, Design Specifications, charter, concept note,
+                 API reference and database design
+```
+
+## Technology
+
+| Layer | Choice |
+| --- | --- |
+| Frontend | React (in `frontend/`, not started yet) |
+| Backend | Node.js 20.12 or newer, Express 5 |
+| Database | MySQL 8 (8.0 or 8.4 LTS) through Knex migrations |
+| Authentication | Argon2id password hashing, signed session token in an httpOnly cookie, server-side sessions with a 30-minute idle timeout |
+| Validation | zod schemas at every endpoint |
+| Tests | Node's built-in test runner, supertest, a real MySQL test database |
+
+The Design Specifications allow MongoDB Atlas or MySQL.
+MySQL was chosen because the data design (section 2.4) is relational: its tables, keys and rules (unique identifiers, no duplicate active enrolments, records kept on deactivation, audited multi-step changes) map directly onto SQL constraints and transactions.
+[`docs/database.md`](docs/database.md) explains the choice and the schema in detail.
+
+## Getting started
+
+### 1. Prerequisites
+
+- Node.js 20.12 or newer (`node --version`).
+- MySQL 8.0 or 8.4. Any of these works:
+  - MySQL Community Server installed locally (Windows, macOS or Linux).
+  - Docker: `docker run --name dia-mysql -e MYSQL_ROOT_PASSWORD=rootpw -p 3306:3306 -d mysql:8.4`
+  - A hosted MySQL database.
+
+### 2. Create the database and user
+
+Connect as the MySQL root user (`mysql -u root -p`) and run:
+
+```sql
+CREATE DATABASE dia_lms CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER 'dia'@'localhost' IDENTIFIED BY 'choose-a-password';
+CREATE USER 'dia'@'%' IDENTIFIED BY 'choose-a-password';
+-- Covers dia_lms and the test database dia_lms_test.
+GRANT ALL PRIVILEGES ON `dia\_lms%`.* TO 'dia'@'localhost';
+GRANT ALL PRIVILEGES ON `dia\_lms%`.* TO 'dia'@'%';
+-- Lets the migration install the audit log's append-only triggers.
+SET GLOBAL log_bin_trust_function_creators = 1;
+```
+
+The `'%'` user is needed when MySQL runs in Docker, because the connection then arrives from outside the container.
+
+### 3. Configure the backend
+
+```bash
+cd backend
+npm install
+cp .env.example .env
+```
+
+Edit `backend/.env`: set `DB_PORT`, `DB_USER` and `DB_PASSWORD`, and replace `JWT_SECRET` with a long random value:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
+```
+
+Every variable is described in [`backend/.env.example`](backend/.env.example).
+
+### 4. Create the tables and load demo data
+
+```bash
+npm run migrate
+npm run seed
+```
+
+The seed creates a demo school: an academy-wide administrator, one administrator per campus, two teachers, four students and one parent per campus, two classes per campus with enrolments, verified guardian links, and one teacher authorised to teach on a second campus.
+All data is fictional.
+
+### 5. Start the API
+
+```bash
+npm run dev
+```
+
+The API listens on `http://localhost:4000/api`; check it with `curl http://localhost:4000/api/health`.
+
+### Demo accounts
+
+Every demo account uses the password `Demo#2026` (local development only).
+Sign in with the email or the user code.
+The year in each code is the year the seed was run.
+
+| Role | Email | User code |
+| --- | --- | --- |
+| Academy-wide administrator | `principal@camilles.test` | `DIA-ADM-26-0001` |
+| Diamond campus administrator | `admin.diamond@camilles.test` | `DIA-ADM-26-0002` |
+| Crane campus administrator | `admin.crane@camilles.test` | `CRA-ADM-26-0001` |
+| Teacher (Diamond) | `shondell.williams@camilles.test` | `DIA-TEA-26-0001` |
+| Teacher (Diamond, also authorised for Crane) | `rajesh.persaud@camilles.test` | `DIA-TEA-26-0002` |
+| Student (Diamond) | `kezia.franklin@camilles.test` | `DIA-STU-26-0001` |
+| Parent of Kezia Franklin | `winston.franklin@camilles.test` | `DIA-PAR-26-0001` |
+
+Other campuses follow the same pattern (`admin.soesdyke@`, `admin.lusignan@`, and so on).
+
+## Running the tests
+
+The integration tests run against a real MySQL database named `<DB_NAME>_test` (for example `dia_lms_test`).
+They create and migrate it automatically and empty it before each test, so never point `TEST_DB_NAME` at a database with data you need.
+
+```bash
+cd backend
+npm run lint
+npm test                  # unit + integration tests
+npm run test:unit         # no database needed
+npm run test:integration
+```
+
+The suite covers login and sessions, password changes, user management, campuses, settings, the audit log, classes, enrolment (including bulk and concurrent enrolment), cross-campus isolation and a permission matrix that calls every endpoint as every role.
+
+## API overview
+
+All endpoints are under `/api`.
+Every endpoint except login and the health check requires a signed-in user.
+The full reference, with request and response bodies and error codes, is [`docs/api-reference.md`](docs/api-reference.md).
+
+| Area | Endpoints | Who |
+| --- | --- | --- |
+| Authentication | `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/change-password` | Everyone |
+| Users | `POST /users`, `GET /users`, `GET /users/:id`, `PATCH /users/:id`, `POST /users/:id/reset-password` | Administrators |
+| Cross-campus access | `GET /users/:id/campus-access`, `POST /users/:id/campus-access`, `DELETE /users/:id/campus-access/:accessId` | Administrators (granting: academy-wide) |
+| Campuses | `GET /campuses`, `GET /campuses/:id/overview` | Administrators |
+| Administration | `GET /admin/overview`, `GET /admin/settings`, `PUT /admin/settings`, `GET /admin/audit-logs` | Administrators (overview and settings changes: academy-wide) |
+| Guardian links | `POST /parent-links`, `GET /parent-links`, `PATCH /parent-links/:id` | Administrators; parents read their own |
+| Classes | `POST /classes`, `GET /classes`, `GET /classes/:id`, `PATCH /classes/:id`, `POST /classes/:id/archive`, `GET /classes/:id/students` | Administrators; teachers and students where noted |
+| My classes | `GET /me/classes` | Teachers and students |
+| Enrolment | `POST /enrollments` (bulk), `GET /enrollments`, `GET /enrollments/:id`, `PATCH /enrollments/:id` | Administrators |
+
+Responses use `{ "data": ... }` (plus `meta` for paginated lists); errors use `{ "error": { "code", "message", "details", "requestId" } }`.
+Records outside a user's campuses, classes or linked children answer `404`, so changing an id in a request never reveals another campus's data.
+
+Assessment, grading, resource and assignment endpoints are reserved with `501 Not Implemented` placeholders for their owners (see below).
+
+## Team responsibilities
+
+| Member | Responsibilities |
+| --- | --- |
+| Samir Mohammed | Database architecture, authentication, authorization, user management, campuses, classes, enrolment and core backend APIs (`backend/` core modules, `docs/api-reference.md`, `docs/database.md`) |
+| Morando Edwards | Assessments, questions, attempts, time limits, submissions, grading, feedback and results (`backend/src/modules/assessments`) |
+| Clarence Lucius | Main frontend architecture, teacher and student interfaces, resources, assignments and API integration (`frontend/`, `backend/src/modules/resources`) |
+| Andrea Smith | Test UI components, login screen, dashboards, styling and responsiveness |
+| Breanna Bremner | Requirements verification, resource and assignment workflows, acceptance testing |
+| Michael Patram | Testing authentication, permissions, assessment restrictions, grading accuracy and security |
+| Ameera Mohamed | Admin screens, parent/guardian views and workflow testing |
+| Anyootookeeuh Ward | Workflow testing, bug reporting, setup, deployment testing and troubleshooting |
+| Ezra Minty | Project planning and coordination (Project Plan) |
+
+How to build a new backend module on top of the shared authentication, permission and campus-scope checks is described in [`backend/README.md`](backend/README.md#adding-a-module).
+
+## Project documents
+
+| Document | Description |
+| --- | --- |
+| [Project Plan](docs/CSE4103%20-%20Applied%20Project%20-%20Group%207%20-%20Project%20Plan.md) | Scope, milestones, WBS and schedule |
+| [Software Requirements Specification](docs/CSE4103%20-%20Applied%20Project%20-%20Group%207%20-%20SRS.md) | Features F1 to F20 and requirements REQ-1 to REQ-148 |
+| [Design Specifications](docs/CSE4103%20-%20Applied%20Project%20-%20Group%207%20-%20Design%20Specifications.md) | Data design, architecture, components and interfaces |
+| [Project Charter](docs/Project%20Charter.docx) | Approved project charter |
+| [Concept Note](docs/concept%20note.docx) | Original concept note |
+| [API Reference](docs/api-reference.md) | Endpoints for frontend integration |
+| [Database Design](docs/database.md) | Schema, integrity rules and migrations |
