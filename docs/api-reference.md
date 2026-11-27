@@ -1,8 +1,8 @@
 # API Reference
 
 This is the REST API for the Camille's Academy E-Learning Management Platform prototype.
-It covers authentication, users, campuses, administration, classes and enrolment.
-Endpoints owned by other teammates are listed at the end with their current placeholder status.
+It covers authentication, users, campuses, administration, classes, enrolment and online tests.
+Endpoints that are not implemented yet are listed at the end with their owners.
 
 - Base URL (local): `http://localhost:4000/api`
 - All request and response bodies are JSON.
@@ -79,7 +79,7 @@ Every error has the same shape:
 | 413 | `PAYLOAD_TOO_LARGE` |
 | 429 | `RATE_LIMITED` |
 | 500 | `INTERNAL_ERROR` |
-| 501 | `NOT_IMPLEMENTED` (placeholder endpoints owned by other teammates) |
+| 501 | `NOT_IMPLEMENTED` (placeholder endpoints that are not implemented yet) |
 
 ### Roles and scope
 
@@ -527,14 +527,178 @@ Admin.
 `{ "status": "withdrawn" }` removes the student's access to the class immediately (their records are kept).
 `{ "status": "active" }` reactivates it, or answers `409 ALREADY_ENROLLED` if the student has since been enrolled again.
 
-## Endpoints owned by other teammates
+## Assessments
+
+Online tests (Design Spec 3.2.5).
+Each test belongs to one class.
+The class teacher creates and manages it.
+The campus administrators of the class can read it.
+Students see the published tests of the classes they are actively enrolled in.
+
+### Assessment object
+
+```json
+{
+  "data": {
+    "id": 7,
+    "title": "Algebra quiz 1",
+    "instructions": "Answer every question.",
+    "class": { "id": 3, "code": "DIA-F4-MATH", "name": "Form 4 Mathematics", "campusId": 2 },
+    "timeLimitMinutes": 20,
+    "attemptLimit": 2,
+    "opensAt": "2026-12-01T13:00:00.000Z",
+    "closesAt": "2026-12-08T13:00:00.000Z",
+    "availability": "open",
+    "questionCount": 3,
+    "totalMarks": 5,
+    "status": "published",
+    "publishedAt": "2026-11-30T15:20:11.104Z",
+    "closedAt": null,
+    "createdBy": 5,
+    "createdAt": "2026-11-30T15:02:47.513Z",
+    "updatedAt": "2026-11-30T15:20:11.104Z",
+    "questions": [
+      {
+        "id": 21,
+        "position": 1,
+        "type": "multiple_choice",
+        "prompt": "Solve for x: 2x + 6 = 14",
+        "maxMarks": 2,
+        "options": [
+          { "id": 1, "text": "x = 3", "correct": false },
+          { "id": 2, "text": "x = 4", "correct": true }
+        ]
+      },
+      { "id": 22, "position": 2, "type": "true_false", "prompt": "3(x + 2) is equal to 3x + 6.", "maxMarks": 1, "correctAnswer": true },
+      { "id": 23, "position": 3, "type": "short_answer", "prompt": "Explain how you checked your answer.", "maxMarks": 2 }
+    ]
+  }
+}
+```
+
+- `status` is `draft`, `published` or `closed`.
+- `availability` is `upcoming`, `open` or `closed` for a published or closed test, and `null` for a draft.
+- `timeLimitMinutes` is `null` for an untimed test.
+- `questions` includes the answer keys. Only the single-test responses include it. Lists leave it out.
+
+### Questions and dates
+
+Send `questions` as a complete list.
+The list replaces all the questions of the test.
+
+| `type` | Fields |
+| --- | --- |
+| `multiple_choice` | `prompt`, `maxMarks`, `options`: up to 10 items of `{ "text", "correct" }` |
+| `true_false` | `prompt`, `maxMarks`, `correctAnswer` |
+| `short_answer` | `prompt`, `maxMarks` |
+
+- `maxMarks` is a positive number up to 1000, in steps of 0.5.
+- A draft can hold questions without marks or answers. Publishing checks them.
+- A test can have up to 100 questions.
+- Dates are ISO 8601 strings with a time zone offset, for example `2026-12-01T09:00:00-04:00`. A date without an offset is rejected.
+
+### `POST /api/assessments`
+
+Class teacher.
+Saves a new draft:
+
+```json
+{
+  "classId": 3,
+  "title": "Algebra quiz 1",
+  "instructions": "Answer every question.",
+  "timeLimitMinutes": 20,
+  "attemptLimit": 2,
+  "opensAt": "2026-12-01T09:00:00-04:00",
+  "closesAt": "2026-12-08T09:00:00-04:00",
+  "questions": []
+}
+```
+
+- Only `classId` and `title` are required.
+- `attemptLimit` defaults to the `defaultAttemptLimit` setting.
+- The response is `201` with the assessment object.
+- A class that the caller does not teach answers `404 NOT_FOUND`.
+- An archived class answers `409 CLASS_ARCHIVED`.
+
+### `GET /api/assessments/:id`
+
+Class teacher or campus administrator.
+Returns the assessment object with its questions and answer keys.
+
+### `PATCH /api/assessments/:id`
+
+Class teacher.
+Any subset of `title`, `instructions`, `timeLimitMinutes`, `attemptLimit`, `opensAt`, `closesAt` and `questions`.
+
+- A draft can change freely.
+- A published test must stay ready to publish. If a change breaks a publishing check, the response is `400 NOT_PUBLISHABLE` and nothing changes.
+- Before a published test opens, all fields can change.
+- After it opens, `questions` and `opensAt` are fixed. A change to them answers `409 ASSESSMENT_OPENED`.
+- A closed test answers `409 ASSESSMENT_CLOSED`.
+
+### `POST /api/assessments/:id/publish`
+
+Class teacher.
+An optional body `{ "opensAt": "...", "closesAt": "..." }` replaces the saved dates.
+Without an opening date, the test opens immediately.
+
+Publishing checks that:
+
+- the test has at least one question
+- every question has marks
+- every multiple-choice question has at least two options and exactly one correct option
+- every true/false question has a correct answer
+- the closing date is after the opening date and in the future
+- the time limit is not longer than the test stays open.
+
+If a check fails, the response is `400 NOT_PUBLISHABLE` and `details` lists every problem:
+
+```json
+{
+  "error": {
+    "code": "NOT_PUBLISHABLE",
+    "message": "The test is not ready to publish. Fix the problems listed.",
+    "details": [
+      { "path": "closesAt", "message": "Set the closing date." },
+      { "path": "questions.1.correctAnswer", "message": "Choose the correct answer." }
+    ],
+    "requestId": "5b0c..."
+  }
+}
+```
+
+A test that is already published answers `409 ALREADY_PUBLISHED`.
+
+### `POST /api/assessments/:id/close`
+
+Class teacher.
+Closes a published test before its closing date.
+A closed test is read-only.
+A draft answers `409 NOT_PUBLISHED`, and a closed test answers `409 ALREADY_CLOSED`.
+
+### `GET /api/classes/:classId/assessments`
+
+Class teacher or campus administrator.
+Lists the tests of the class, newest first, without questions.
+Query `status`: `draft`, `published` or `closed`.
+
+### `GET /api/me/assessments`
+
+Student.
+Lists the published and closed tests of the classes the student is actively enrolled in, by closing date.
+Query `availability`: `upcoming`, `open`, `closed` or `all` (default).
+Each item has `id`, `title`, `instructions`, `class`, `timeLimitMinutes`, `attemptLimit`, `opensAt`, `closesAt`, `availability`, `questionCount` and `totalMarks`.
+Items never include questions or answers.
+
+## Endpoints not implemented yet
 
 These paths come from the Design Specifications and are reserved so the frontend can integrate against stable URLs.
 They currently require a session and answer `501 NOT_IMPLEMENTED` with the owner's name in the message.
 
 | Area | Owner | Endpoints |
 | --- | --- | --- |
-| Assessment engine (Design Spec 3.2.5) | Morando Edwards | `POST /api/assessments`, `PATCH /api/assessments/:id`, `POST /api/assessments/:id/publish`, `POST /api/assessments/:id/close`, `POST /api/assessments/:id/exceptions`, `GET /api/me/assessments`, `POST /api/assessments/:id/attempts`, `PATCH /api/attempts/:id/responses`, `POST /api/attempts/:id/submit`, `GET /api/assessments/:id/results` |
+| Assessment engine (Design Spec 3.2.5) | Morando Edwards | `POST /api/assessments/:id/exceptions`, `POST /api/assessments/:id/attempts`, `PATCH /api/attempts/:id/responses`, `POST /api/attempts/:id/submit`, `GET /api/assessments/:id/results` |
 | Grading, gradebook and reports (3.2.7) | Morando Edwards | `GET /api/grading/queue`, `PUT /api/grades/:id`, `PATCH /api/grades/:id`, `POST /api/grades/publish`, `GET /api/classes/:classId/gradebook`, `POST /api/classes/:classId/grades/manual`, `GET /api/me/grades`, `POST /api/reports/preview`, `POST /api/reports/pdf` |
 | Resources (3.2.4) | Clarence Lucius | `GET` and `POST /api/classes/:classId/resources`, `PATCH` and `DELETE /api/resources/:id`, `PUT /api/resources/:id/file`, `GET /api/resources/:id/download`, `GET` and `POST /api/classes/:classId/categories`, `PATCH` and `DELETE /api/classes/:classId/categories/:id` |
 | Assignments (3.2.6) | Clarence Lucius | `GET`, `POST` and `PATCH /api/classes/:classId/assignments`, `POST` and `GET /api/assignments/:id/submissions`, `GET /api/submissions/:id/download` |
