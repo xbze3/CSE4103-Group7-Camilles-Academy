@@ -31,7 +31,7 @@ backend/
       auth/                   Login, logout, sessions, password change
       users/                  Accounts, user codes, cross-campus access
       campuses/               Campus lists and overviews
-      admin/                  Academy overview, settings, audit log search
+      admin/                  Academy overview, activity summary, settings, audit log search
       audit/                  Audit log service
       classes/                Subject classes and /me/classes
       enrollments/            Enrolment

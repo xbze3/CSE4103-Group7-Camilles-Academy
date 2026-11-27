@@ -190,6 +190,25 @@ describe('password changes', () => {
     expectError(same, 409, 'PASSWORD_UNCHANGED');
   });
 
+  test('guessing the current password is throttled per account', async () => {
+    const agent = await signIn(world.users.diamondStudent);
+    const guess = () =>
+      agent.post('/api/auth/change-password').send({ currentPassword: 'a-guess', newPassword: 'A-brand-new-passphrase' });
+    for (let i = 0; i < 10; i += 1) {
+      expectError(await guess(), 400, 'VALIDATION_ERROR');
+    }
+    const blocked = await guess();
+    expectError(blocked, 429, 'RATE_LIMITED');
+    assert.ok(blocked.headers.ratelimit);
+
+    // Another account is not affected.
+    const other = await signIn(world.users.diamondStudent2);
+    const ok = await other
+      .post('/api/auth/change-password')
+      .send({ currentPassword: PASSWORD, newPassword: 'A-brand-new-passphrase' });
+    assert.equal(ok.status, 200);
+  });
+
   test('a temporary password must be changed before anything else', async () => {
     const admin = await signIn(world.users.diamondAdmin);
     const created = await admin.post('/api/users').send({

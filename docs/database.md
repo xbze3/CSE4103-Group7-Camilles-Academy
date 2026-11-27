@@ -103,6 +103,7 @@ Rows are never deleted; withdrawing sets `status = 'withdrawn'` with `withdrawn_
 
 Server-side record of each sign-in.
 The cookie carries a signed token naming the session; the row lets the server end it on logout, password change, password reset or deactivation, and enforces the idle timeout through `last_seen_at`.
+Sessions that are not revoked, not expired and seen within the idle timeout are the "active sessions" in the administrator activity summary (`GET /api/admin/activity`).
 
 ### `settings`
 

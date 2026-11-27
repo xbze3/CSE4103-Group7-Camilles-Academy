@@ -253,6 +253,36 @@ describe('enrolment (REQ-31 to REQ-36)', () => {
     assert.equal(res.body.data[0].class.code, 'DIA-MATH');
     assert.equal(res.body.data[0].student.userCode, world.users.diamondStudent.userCode);
   });
+
+  test('filters enrolments by campus and academic period (REQ-22, REQ-32)', async () => {
+    const academy = await signIn(world.users.academyAdmin);
+    const otherPeriod = await academy.post('/api/classes').send(newClass({ academicPeriod: '2025-2026 Term 3' }));
+    assert.equal(otherPeriod.status, 201);
+    await academy.post('/api/enrollments').send({ classId: otherPeriod.body.data.id, studentIds: [world.users.diamondStudent3.id] });
+
+    const all = await academy.get('/api/enrollments');
+    assert.equal(all.body.meta.total, 4);
+    const crane = await academy.get(`/api/enrollments?campusId=${world.campus.CRA}`);
+    assert.deepEqual(
+      crane.body.data.map((row) => row.studentId),
+      [world.users.craneStudent.id],
+    );
+    const diamondThisPeriod = await academy.get(
+      `/api/enrollments?campusId=${world.campus.DIA}&academicPeriod=${encodeURIComponent(world.period)}`,
+    );
+    assert.equal(diamondThisPeriod.body.meta.total, 2);
+    assert.ok(diamondThisPeriod.body.data.every((row) => row.class.academicPeriod === world.period));
+    const lastYear = await academy.get(`/api/enrollments?academicPeriod=${encodeURIComponent('2025-2026 Term 3')}`);
+    assert.deepEqual(
+      lastYear.body.data.map((row) => row.studentId),
+      [world.users.diamondStudent3.id],
+    );
+
+    // A campus filter never widens a campus administrator's scope.
+    const diamond = await signIn(world.users.diamondAdmin);
+    const outside = await diamond.get(`/api/enrollments?campusId=${world.campus.CRA}`);
+    assert.equal(outside.body.meta.total, 0);
+  });
 });
 
 describe('my classes and rosters (REQ-28, REQ-34)', () => {

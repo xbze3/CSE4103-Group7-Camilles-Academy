@@ -13,6 +13,7 @@ const listLinksQuery = z.object({
   ...paginationQuery,
   guardianId: id.optional(),
   studentId: id.optional(),
+  campusId: id.optional(),
   status: z.enum(['verified', 'removed']).optional(),
 });
 

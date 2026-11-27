@@ -21,6 +21,7 @@ export const PERMISSIONS = Object.freeze({
   'campusAccess:manage': { roles: [ADMIN], academyWide: true },
   'campuses:read': { roles: [ADMIN] },
   'admin:overview': { roles: [ADMIN], academyWide: true },
+  'admin:activity': { roles: [ADMIN] },
   'settings:read': { roles: [ADMIN] },
   'settings:manage': { roles: [ADMIN], academyWide: true },
   'audit:read': { roles: [ADMIN] },
