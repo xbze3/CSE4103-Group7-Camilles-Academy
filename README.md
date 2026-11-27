@@ -91,6 +91,7 @@ npm run seed
 ```
 
 The seed creates a demo school: an academy-wide administrator, one administrator per campus, two teachers, four students and one parent per campus, two classes per campus with enrolments, verified guardian links, and one teacher authorised to teach on a second campus.
+Diamond's Form 4 Mathematics class also gets one open test and one draft test.
 All data is fictional.
 
 ### 5. Start the API
@@ -151,11 +152,13 @@ The full reference, with request and response bodies and error codes, is [`docs/
 | Classes | `POST /classes`, `GET /classes`, `GET /classes/:id`, `PATCH /classes/:id`, `POST /classes/:id/archive`, `GET /classes/:id/students` | Administrators; teachers and students where noted |
 | My classes | `GET /me/classes` | Teachers and students |
 | Enrolment | `POST /enrollments` (bulk), `GET /enrollments`, `GET /enrollments/:id`, `PATCH /enrollments/:id` | Administrators |
+| Online tests | `POST /assessments`, `GET /assessments/:id`, `PATCH /assessments/:id`, `POST /assessments/:id/publish`, `POST /assessments/:id/close`, `GET /classes/:classId/assessments` | Class teachers; campus administrators read |
+| My tests | `GET /me/assessments` | Students |
 
 Responses use `{ "data": ... }` (plus `meta` for paginated lists); errors use `{ "error": { "code", "message", "details", "requestId" } }`.
 Records outside a user's campuses, classes or linked children answer `404`, so changing an id in a request never reveals another campus's data.
 
-Assessment, grading, resource and assignment endpoints are reserved with `501 Not Implemented` placeholders for their owners (see below).
+Test attempts, grading, resource and assignment endpoints are reserved with `501 Not Implemented` placeholders for their owners (see below).
 
 ## Team responsibilities
 

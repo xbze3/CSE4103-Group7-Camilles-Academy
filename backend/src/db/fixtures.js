@@ -10,6 +10,8 @@ const DATA_TABLES = [
   'audit_logs',
   'settings',
   'sessions',
+  'questions',
+  'tests',
   'enrollments',
   'subject_classes',
   'guardian_links',
