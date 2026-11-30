@@ -22,5 +22,7 @@ export const listEnrollmentsQuery = z.object({
   ...paginationQuery,
   classId: id.optional(),
   studentId: id.optional(),
+  campusId: id.optional(),
+  academicPeriod: z.string().trim().min(1).max(30).optional(),
   status: z.enum(['active', 'withdrawn']).optional(),
 });

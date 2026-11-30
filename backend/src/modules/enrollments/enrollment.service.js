@@ -155,6 +155,8 @@ export function listEnrollments(actor, filters) {
   scopeToAdminCampuses(query, actor, 'subject_classes.campus_id');
   if (filters.classId) query.where('enrollments.class_id', filters.classId);
   if (filters.studentId) query.where('enrollments.student_id', filters.studentId);
+  if (filters.campusId) query.where('subject_classes.campus_id', filters.campusId);
+  if (filters.academicPeriod) query.where('subject_classes.academic_period', filters.academicPeriod);
   if (filters.status) query.where('enrollments.status', filters.status);
   return paginate(query, filters, {
     orderBy: [{ column: 'enrollments.enrolled_at', order: 'desc' }, { column: 'enrollments.id', order: 'desc' }],

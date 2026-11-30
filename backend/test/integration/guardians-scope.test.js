@@ -55,6 +55,21 @@ describe('guardian links (SRS 5.5, REQ-18)', () => {
     const parent = await signIn(world.users.diamondParent);
     assert.deepEqual((await parent.get('/api/parent-links')).body.data, []);
   });
+
+  test('administrators can filter links by the student\'s campus (REQ-22)', async () => {
+    const academy = await signIn(world.users.academyAdmin);
+    const all = await academy.get('/api/parent-links');
+    assert.equal(all.body.meta.total, 2);
+    const crane = await academy.get(`/api/parent-links?campusId=${world.campus.CRA}`);
+    assert.deepEqual(
+      crane.body.data.map((link) => link.id),
+      [world.links.craneParentLink],
+    );
+
+    const diamond = await signIn(world.users.diamondAdmin);
+    const outside = await diamond.get(`/api/parent-links?campusId=${world.campus.CRA}`);
+    assert.equal(outside.body.meta.total, 0);
+  });
 });
 
 describe('ScopeGuard building blocks used by other components', () => {

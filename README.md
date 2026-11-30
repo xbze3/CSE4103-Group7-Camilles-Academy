@@ -147,7 +147,7 @@ The full reference, with request and response bodies and error codes, is [`docs/
 | Users | `POST /users`, `GET /users`, `GET /users/:id`, `PATCH /users/:id`, `POST /users/:id/reset-password` | Administrators |
 | Cross-campus access | `GET /users/:id/campus-access`, `POST /users/:id/campus-access`, `DELETE /users/:id/campus-access/:accessId` | Administrators (granting: academy-wide) |
 | Campuses | `GET /campuses`, `GET /campuses/:id/overview` | Administrators |
-| Administration | `GET /admin/overview`, `GET /admin/settings`, `PUT /admin/settings`, `GET /admin/audit-logs` | Administrators (overview and settings changes: academy-wide) |
+| Administration | `GET /admin/overview`, `GET /admin/activity`, `GET /admin/settings`, `PUT /admin/settings`, `GET /admin/audit-logs` | Administrators (overview and settings changes: academy-wide) |
 | Guardian links | `POST /parent-links`, `GET /parent-links`, `PATCH /parent-links/:id` | Administrators; parents read their own |
 | Classes | `POST /classes`, `GET /classes`, `GET /classes/:id`, `PATCH /classes/:id`, `POST /classes/:id/archive`, `GET /classes/:id/students` | Administrators; teachers and students where noted |
 | My classes | `GET /me/classes` | Teachers and students |

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, beforeEach, describe, test } from 'node:test';
 import { db, resetDatabase } from '../support/db.js';
-import { expectError, signIn, teardown } from '../support/http.js';
+import { anonymous, expectError, signIn, teardown } from '../support/http.js';
 import { buildWorld } from '../support/world.js';
 
 let world;
@@ -79,6 +79,64 @@ describe('campuses (REQ-20 to REQ-24)', () => {
     assert.equal(soesdyke.counts.students, 0);
 
     expectError(await (await signIn(world.users.diamondAdmin)).get('/api/admin/overview'), 403, 'FORBIDDEN');
+  });
+});
+
+describe('system activity summary (REQ-148)', () => {
+  test('summarises sign-ins, denied access, changes and live sessions for the period', async () => {
+    await signIn(world.users.diamondStudent);
+    const teacher = await signIn(world.users.diamondTeacher);
+    await teacher.get('/api/users');
+    await anonymous().post('/api/auth/login').send({ identifier: world.users.diamondStudent.email, password: 'wrong' });
+    const admin = await signIn(world.users.diamondAdmin);
+    await admin.patch(`/api/users/${world.users.diamondStudent3.id}`).send({ name: 'Renamed' });
+
+    const res = await admin.get('/api/admin/activity');
+    assert.equal(res.status, 200);
+    const summary = res.body.data;
+    assert.deepEqual(summary.signIns, { succeeded: 3, failed: 1, distinctUsers: 3 });
+    assert.equal(summary.accessDenied, 1);
+    assert.equal(summary.activeSessions, 3);
+    assert.equal(summary.activeUsers, 3);
+    assert.equal(summary.campusId, null);
+    assert.deepEqual(
+      summary.events.find((event) => event.eventType === 'USER_UPDATED'),
+      { eventType: 'USER_UPDATED', count: 1 },
+    );
+    const days = (new Date(summary.to) - new Date(summary.from)) / 86_400_000;
+    assert.equal(days, 7);
+
+    // Revoked and idle sessions are not live.
+    await db('sessions').where({ user_id: world.users.diamondStudent.id }).update({ revoked_at: db.fn.now(3) });
+    await db('sessions')
+      .where({ user_id: world.users.diamondTeacher.id })
+      .update({ last_seen_at: db.raw('NOW(3) - INTERVAL 31 MINUTE') });
+    const later = await admin.get('/api/admin/activity');
+    assert.equal(later.body.data.activeSessions, 1);
+
+    const future = await admin.get(`/api/admin/activity?from=${encodeURIComponent('2100-01-01T00:00:00Z')}`);
+    assert.deepEqual(future.body.data.signIns, { succeeded: 0, failed: 0, distinctUsers: 0 });
+    assert.deepEqual(future.body.data.events, []);
+    expectError(await admin.get('/api/admin/activity?from=2026-02-01&to=2026-01-01'), 400, 'VALIDATION_ERROR');
+  });
+
+  test('campus administrators only see their campuses; academy-wide administrators can filter by campus', async () => {
+    await signIn(world.users.craneStudent);
+    await signIn(world.users.diamondStudent);
+
+    const diamond = await signIn(world.users.diamondAdmin);
+    const own = await diamond.get('/api/admin/activity');
+    assert.equal(own.body.data.signIns.succeeded, 2);
+    assert.equal(own.body.data.activeSessions, 2);
+    expectError(await diamond.get(`/api/admin/activity?campusId=${world.campus.CRA}`), 403, 'CAMPUS_OUT_OF_SCOPE');
+
+    const academy = await signIn(world.users.academyAdmin);
+    const all = await academy.get('/api/admin/activity');
+    assert.equal(all.body.data.signIns.succeeded, 4);
+    const crane = await academy.get(`/api/admin/activity?campusId=${world.campus.CRA}`);
+    assert.equal(crane.body.data.campusId, world.campus.CRA);
+    assert.deepEqual(crane.body.data.signIns, { succeeded: 1, failed: 0, distinctUsers: 1 });
+    assert.equal(crane.body.data.activeSessions, 1);
   });
 });
 

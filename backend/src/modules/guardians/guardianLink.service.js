@@ -97,6 +97,7 @@ export function listLinks(actor, filters) {
     scopeToAdminCampuses(query, actor, 'student.campus_id');
     if (filters.guardianId) query.where('guardian_links.guardian_id', filters.guardianId);
     if (filters.studentId) query.where('guardian_links.student_id', filters.studentId);
+    if (filters.campusId) query.where('student.campus_id', filters.campusId);
     if (filters.status) query.where('guardian_links.status', filters.status);
   }
   return paginate(query, filters, {

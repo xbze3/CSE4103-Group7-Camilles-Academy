@@ -47,6 +47,7 @@ function matrix() {
     ['GET /api/campuses', ADMINS, (a) => a.get('/api/campuses')],
     ['GET /api/campuses/:id/overview', ADMINS, (a) => a.get(`/api/campuses/${campus.DIA}/overview`)],
     ['GET /api/admin/overview', ['academyAdmin'], (a) => a.get('/api/admin/overview')],
+    ['GET /api/admin/activity', ADMINS, (a) => a.get('/api/admin/activity')],
     ['GET /api/admin/settings', ADMINS, (a) => a.get('/api/admin/settings')],
     ['PUT /api/admin/settings', ['academyAdmin'], (a) => a.put('/api/admin/settings').send({})],
     ['GET /api/admin/audit-logs', ADMINS, (a) => a.get('/api/admin/audit-logs')],

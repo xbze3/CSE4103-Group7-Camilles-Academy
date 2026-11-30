@@ -192,7 +192,8 @@ Returns the same `data` shape as login for the signed-in user.
 
 Returns the same `data` shape as login, with `mustChangePassword: false`.
 All of the user's other sessions are ended; the current one stays signed in.
-Errors: `400 VALIDATION_ERROR` (wrong current password or too-short new password), `409 PASSWORD_UNCHANGED`.
+Errors: `400 VALIDATION_ERROR` (wrong current password or too-short new password), `409 PASSWORD_UNCHANGED`, `429 RATE_LIMITED`.
+Failed attempts are limited to 10 per account per 15 minutes, so a stolen session cannot be used to guess the password.
 
 ## Users
 
@@ -305,6 +306,36 @@ Returns `{ campus, counts, teachers: [user], classes: [class] }` for one campus.
 Academy-wide administrators only.
 Returns `{ campuses: [{ id, code, name, counts }], totals: counts }` across all four campuses.
 
+### `GET /api/admin/activity`
+
+Admin.
+System activity summary for monitoring (REQ-148), built from the audit log and the live sessions.
+Query: `from`, `to` (ISO dates; default the last 7 days up to now), `campusId`.
+Campus administrators only see activity on their campuses, and asking for another campus answers `403 CAMPUS_OUT_OF_SCOPE`.
+Failed sign-ins with an unknown email or user ID belong to no campus, so only academy-wide administrators see them.
+
+```json
+{
+  "data": {
+    "from": "2026-11-20T18:00:00.000Z",
+    "to": "2026-11-27T18:00:00.000Z",
+    "campusId": null,
+    "signIns": { "succeeded": 42, "failed": 3, "distinctUsers": 17 },
+    "accessDenied": 2,
+    "activeSessions": 5,
+    "activeUsers": 4,
+    "events": [
+      { "eventType": "AUTH_LOGIN_SUCCEEDED", "count": 42 },
+      { "eventType": "USER_CREATED", "count": 6 }
+    ]
+  }
+}
+```
+
+- `signIns.distinctUsers` counts the different accounts that signed in during the period.
+- `activeSessions` and `activeUsers` are sessions (and their accounts) that are signed in right now: not logged out, not expired and active within the session timeout.
+- `events` counts every audit event type recorded in the period (see the event types under the audit log below).
+
 ### Settings
 
 | Endpoint | Who |
@@ -382,7 +413,7 @@ Errors: `400 INVALID_GUARDIAN_LINK`, `409 LINK_EXISTS`.
 ### `GET /api/parent-links`
 
 Admin or parent.
-Administrators can filter by `guardianId`, `studentId` and `status`; a parent always gets only their own verified links (their children).
+Administrators can filter by `guardianId`, `studentId`, `status` and `campusId` (the student's campus); a parent always gets only their own verified links (their children).
 
 ```json
 {
@@ -514,7 +545,8 @@ Enrols one or more students (up to 500) in a class:
 ### `GET /api/enrollments`
 
 Admin.
-Query: `classId`, `studentId`, `status`, `page`, `pageSize`.
+Query: `classId`, `studentId`, `campusId`, `academicPeriod`, `status`, `page`, `pageSize`.
+`campusId` and `academicPeriod` filter by the class's campus and period.
 Each item includes `student` and `class` summaries.
 
 ### `GET /api/enrollments/:id`
