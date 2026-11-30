@@ -1,31 +1,68 @@
 /**
- * PLACEHOLDER - owned by Morando Edwards (assessments, questions, attempts, time limits,
- * submissions, grading, feedback and results; Design Spec components 5 and 7).
- *
- * These routes only reserve the endpoint paths from the Design Specifications so the frontend
- * can integrate against stable URLs. Every handler answers 501 NOT_IMPLEMENTED. Replace them
- * with real controllers; backend/README.md ("Adding a module") lists the building blocks.
+ * Assessment engine and grading routes - owned by Morando Edwards (Design Spec components
+ * 5 and 7). Test creation, editing, publishing, closing and the student list are live.
+ * The remaining routes still answer 501 NOT_IMPLEMENTED so the frontend can integrate
+ * against stable URLs; they are replaced phase by phase.
  */
 import { Router } from 'express';
 import { NotImplementedError } from '../../lib/errors.js';
+import { authorize } from '../../middleware/authorize.js';
+import { requireClassAccess } from '../../middleware/scope.js';
+import { idParam, validate } from '../../middleware/validate.js';
+import * as controller from './assessment.controller.js';
+import {
+  classAssessmentsQuery,
+  classIdParam,
+  createAssessmentBody,
+  myAssessmentsQuery,
+  publishAssessmentBody,
+  updateAssessmentBody,
+} from './assessment.schemas.js';
 
 const OWNER = 'Morando Edwards';
-
-function placeholder(area) {
-  return function notImplemented() {
-    throw new NotImplementedError(OWNER, area);
-  };
-}
 
 export const assessmentRouter = Router();
 
 // Component 5 - Assessment Engine
-assessmentRouter.post('/assessments', placeholder('Creating assessments'));
-assessmentRouter.patch('/assessments/:id', placeholder('Editing assessments'));
-assessmentRouter.post('/assessments/:id/publish', placeholder('Publishing assessments'));
-assessmentRouter.post('/assessments/:id/close', placeholder('Closing assessments'));
+assessmentRouter.post(
+  '/assessments',
+  authorize('assessments:manage'),
+  validate({ body: createAssessmentBody }),
+  controller.create,
+);
+assessmentRouter.get('/assessments/:id', authorize('assessments:read'), validate({ params: idParam }), controller.get);
+assessmentRouter.patch(
+  '/assessments/:id',
+  authorize('assessments:manage'),
+  validate({ params: idParam, body: updateAssessmentBody }),
+  controller.update,
+);
+assessmentRouter.post(
+  '/assessments/:id/publish',
+  authorize('assessments:manage'),
+  validate({ params: idParam, body: publishAssessmentBody }),
+  controller.publish,
+);
+assessmentRouter.post(
+  '/assessments/:id/close',
+  authorize('assessments:manage'),
+  validate({ params: idParam }),
+  controller.close,
+);
+assessmentRouter.get(
+  '/classes/:classId/assessments',
+  authorize('assessments:read'),
+  validate({ params: classIdParam, query: classAssessmentsQuery }),
+  requireClassAccess('teach'),
+  controller.listForClass,
+);
+assessmentRouter.get(
+  '/me/assessments',
+  authorize('me:assessments'),
+  validate({ query: myAssessmentsQuery }),
+  controller.listMine,
+);
 assessmentRouter.post('/assessments/:id/exceptions', placeholder('Assessment exceptions'));
-assessmentRouter.get('/me/assessments', placeholder('Student assessment list'));
 assessmentRouter.post('/assessments/:id/attempts', placeholder('Starting attempts'));
 assessmentRouter.patch('/attempts/:id/responses', placeholder('Saving answers'));
 assessmentRouter.post('/attempts/:id/submit', placeholder('Submitting attempts'));
@@ -41,3 +78,9 @@ assessmentRouter.post('/classes/:classId/grades/manual', placeholder('Manual gra
 assessmentRouter.get('/me/grades', placeholder('Student grades'));
 assessmentRouter.post('/reports/preview', placeholder('Report preview'));
 assessmentRouter.post('/reports/pdf', placeholder('Report PDF'));
+
+function placeholder(area) {
+  return function notImplemented() {
+    throw new NotImplementedError(OWNER, area);
+  };
+}

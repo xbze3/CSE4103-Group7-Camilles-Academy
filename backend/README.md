@@ -36,7 +36,7 @@ backend/
       classes/                Subject classes and /me/classes
       enrollments/            Enrolment
       guardians/              Verified parent/guardian links
-      assessments/            Placeholder routes - Morando Edwards
+      assessments/            Online tests and questions; grading placeholders - Morando Edwards
       resources/              Placeholder routes - Clarence Lucius
   test/
     unit/                     No database needed

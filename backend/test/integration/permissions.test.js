@@ -65,6 +65,13 @@ function matrix() {
     ['GET /api/enrollments/:id', ADMINS, (a) => a.get(`/api/enrollments/${enrollments.diamondStudentInDiamondMath}`)],
     ['PATCH /api/enrollments/:id', ADMINS, (a) => a.patch(`/api/enrollments/${enrollments.diamondStudentInDiamondMath}`).send({})],
     ['GET /api/me/classes', ['teacher', 'student'], (a) => a.get('/api/me/classes')],
+    ['POST /api/assessments', ['teacher'], (a) => a.post('/api/assessments').send({})],
+    ['GET /api/assessments/:id', [...ADMINS, 'teacher'], (a) => a.get('/api/assessments/999999')],
+    ['PATCH /api/assessments/:id', ['teacher'], (a) => a.patch('/api/assessments/999999').send({})],
+    ['POST /api/assessments/:id/publish', ['teacher'], (a) => a.post('/api/assessments/999999/publish').send({})],
+    ['POST /api/assessments/:id/close', ['teacher'], (a) => a.post('/api/assessments/999999/close')],
+    ['GET /api/classes/:classId/assessments', [...ADMINS, 'teacher'], (a) => a.get(`/api/classes/${classes.diamondMath.id}/assessments`)],
+    ['GET /api/me/assessments', ['student'], (a) => a.get('/api/me/assessments')],
     ['GET /api/auth/me', ROLES, (a) => a.get('/api/auth/me')],
   ];
 }
@@ -107,7 +114,7 @@ describe('role permission matrix', () => {
 
 describe('teammate placeholder endpoints', () => {
   test('require a session and answer 501 with the owning teammate', async () => {
-    const res = await agents.teacher.post('/api/assessments').send({});
+    const res = await agents.teacher.get('/api/grading/queue');
     assert.equal(res.status, 501);
     assert.equal(res.body.error.code, 'NOT_IMPLEMENTED');
     assert.match(res.body.error.message, /Morando Edwards/);

@@ -1,7 +1,7 @@
 # Database Design
 
 The platform stores its data in **MySQL 8** (8.0 or 8.4 LTS).
-The schema implements the relational design in Design Specifications section 2.4 for the parts covered so far: campuses, users, cross-campus access, guardian links, subject classes, enrolments, sessions, settings and the audit log.
+The schema implements the relational design in Design Specifications section 2.4 for the parts covered so far: campuses, users, cross-campus access, guardian links, subject classes, enrolments, tests and questions, sessions, settings and the audit log.
 
 ## Why MySQL
 
@@ -30,6 +30,8 @@ erDiagram
     users ||--o{ audit_logs : "acts in"
     campuses ||--o{ audit_logs : "scopes"
     campuses ||--o{ id_counters : "numbers users for"
+    subject_classes ||--o{ tests : has
+    tests ||--o{ questions : contains
 ```
 
 ## Tables
@@ -98,6 +100,36 @@ A parent can see a student only through a `verified` link; `removed` links are k
 
 Links students to classes.
 Rows are never deleted; withdrawing sets `status = 'withdrawn'` with `withdrawn_at` and `withdrawn_by`.
+
+### `tests`
+
+Online tests (Design Spec 2.4, Test), one class each.
+
+| Column | Notes |
+| --- | --- |
+| `class_id` | The class the test belongs to. |
+| `title`, `instructions` | |
+| `time_limit_minutes` | NULL for an untimed test. |
+| `attempt_limit` | Attempts each student may make. |
+| `opens_at`, `closes_at` | Can be NULL in a draft. Publishing requires both. |
+| `status` | `draft`, `published` or `closed`. Tests are closed, never deleted. |
+| `published_by`, `published_at`, `closed_by`, `closed_at`, `created_by`, `created_at`, `updated_at` | |
+
+### `questions`
+
+The questions of a test, in `position` order (Design Spec 2.4, Question).
+
+| Column | Notes |
+| --- | --- |
+| `test_id`, `position` | Unique together. |
+| `question_type` | `multiple_choice`, `true_false` or `short_answer`. |
+| `prompt` | |
+| `max_marks` | DECIMAL(6,1). Can be NULL in a draft. |
+| `options` | JSON list of `{ id, text }` for multiple choice. The option id is its position. |
+| `answer_key` | JSON `{ optionIds }` or `{ value }`. The API never sends it to students. |
+
+A change to the questions replaces all rows of the test.
+The application allows this only before the test opens, so no attempt can refer to a removed question.
 
 ### `sessions`
 
@@ -172,7 +204,7 @@ They should reference the tables above:
 
 | Planned table | Owner | Should reference |
 | --- | --- | --- |
-| `tests`, `questions`, `attempts`, `responses` | Morando Edwards | `subject_classes.id`, `users.id` (student) |
+| `attempts`, `responses` | Morando Edwards | `tests.id`, `questions.id`, `users.id` (student) |
 | `grades` | Morando Edwards | `users.id` (student), `subject_classes.id`; record grade changes with `audit.service.js` |
 | `resource_categories`, `resources` | Clarence Lucius | `subject_classes.id`, `users.id` (teacher) |
 | `assignments`, `assignment_submissions` | Clarence Lucius | `subject_classes.id`, `users.id` (student) |
