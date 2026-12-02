@@ -16,7 +16,7 @@ import type { Gradebook, GradebookCell } from '@/lib/api/types';
 import { addManualGrade, gradingKeys, releaseManualColumn, useGradebook } from './api';
 
 /** Each state reads differently, so missing or unmarked work is never mistaken for a zero (REQ-99). */
-function Cell({ cell }: { cell: GradebookCell }) {
+function Cell({ cell, markHref }: { cell: GradebookCell; markHref: string | null }) {
   switch (cell.status) {
     case 'published':
       return <span className="font-bold tabular-nums text-ink">{cell.marks}</span>;
@@ -28,8 +28,8 @@ function Cell({ cell }: { cell: GradebookCell }) {
         </span>
       );
     case 'needs_marking':
-      return cell.attemptId ? (
-        <Link href={`/attempts/${cell.attemptId}`} className="rounded-sm bg-marker/50 px-1.5 py-0.5 text-sm font-bold text-ink underline-offset-2 hover:underline">
+      return markHref ? (
+        <Link href={markHref} className="rounded-sm bg-marker/50 px-1.5 py-0.5 text-sm font-bold text-ink underline-offset-2 hover:underline">
           Mark
         </Link>
       ) : (
@@ -42,6 +42,18 @@ function Cell({ cell }: { cell: GradebookCell }) {
     default:
       return <span className="text-sm text-slate-400">None</span>;
   }
+}
+
+type Column = Gradebook['columns'][number];
+
+function columnHref(classId: number, column: Column): string {
+  return column.kind === 'assignment' ? `/classes/${classId}/assignments/${column.assignmentId}` : `/assessments/${column.assessmentId}?tab=results`;
+}
+
+/** Where "Mark" goes: the attempt for a test, the assignment's submissions for an assignment. */
+function markLink(classId: number, column: Column, cell: GradebookCell): string | null {
+  if (column.kind === 'assignment') return `/classes/${classId}/assignments/${column.assignmentId}`;
+  return cell.attemptId ? `/attempts/${cell.attemptId}` : null;
 }
 
 export function GradebookTab({ classId, archived }: { classId: number; archived: boolean }) {
@@ -66,7 +78,7 @@ export function GradebookTab({ classId, archived }: { classId: number; archived:
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="max-w-2xl text-slate-700">
-              Published tests and marks for work done in class. Bold marks are released; the overall score only counts work that has marks.
+              Published tests and assignments, and marks for work done in class. Bold marks are released; the overall score only counts work that has marks.
             </p>
             {!archived && (
               <Button variant="secondary" onClick={() => setAdding(true)} disabled={book.rows.length === 0}>
@@ -77,7 +89,7 @@ export function GradebookTab({ classId, archived }: { classId: number; archived:
 
           {book.columns.length === 0 ? (
             <EmptyState icon={Table2} title="Nothing in the gradebook yet">
-              Published tests appear here as columns. You can also add marks for work done in class.
+              Published tests and assignments appear here as columns. You can also add marks for work done in class.
             </EmptyState>
           ) : (
             <div className="overflow-x-auto rounded-lg border border-rule bg-white">
@@ -92,8 +104,8 @@ export function GradebookTab({ classId, archived }: { classId: number; archived:
                         column.kind === 'manual' && book.rows.some((row) => row.cells[column.key]?.status === 'marked');
                       return (
                         <th key={column.key} scope="col" className="min-w-32 border-l border-rule px-4 py-3 text-left align-bottom font-bold text-slate-700">
-                          {column.kind === 'test' && column.assessmentId ? (
-                            <Link href={`/assessments/${column.assessmentId}?tab=results`} className="text-ink underline-offset-2 hover:underline">
+                          {column.kind !== 'manual' ? (
+                            <Link href={columnHref(classId, column)} className="text-ink underline-offset-2 hover:underline">
                               {column.title}
                             </Link>
                           ) : (
@@ -125,7 +137,7 @@ export function GradebookTab({ classId, archived }: { classId: number; archived:
                       </th>
                       {book.columns.map((column) => (
                         <td key={column.key} className="border-l border-rule px-4 py-2.5">
-                          <Cell cell={row.cells[column.key]} />
+                          <Cell cell={row.cells[column.key]} markHref={markLink(classId, column, row.cells[column.key])} />
                         </td>
                       ))}
                       <td className={cn('border-l-2 border-ink/20 px-4 py-2.5 text-right text-base font-bold tabular-nums', row.overall.percent == null ? 'text-slate-400' : 'text-ink')}>

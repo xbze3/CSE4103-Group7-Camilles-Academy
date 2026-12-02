@@ -11,6 +11,7 @@ import { enrollmentRouter } from './modules/enrollments/enrollment.routes.js';
 import { gradingRouter } from './modules/grading/grading.routes.js';
 import { guardianLinkRouter } from './modules/guardians/guardianLink.routes.js';
 import { resourceRouter } from './modules/resources/resource.routes.js';
+import { assignmentRouter } from './modules/assignments/assignment.routes.js';
 import { userRouter } from './modules/users/user.routes.js';
 
 /**
@@ -42,6 +43,7 @@ export function apiRouter() {
   // Teammates' placeholder routes are mounted before /classes because some share its prefix.
   router.use(assessmentRouter);
   router.use(resourceRouter);
+  router.use(assignmentRouter);
   router.use('/classes', classRouter);
 
   return router;

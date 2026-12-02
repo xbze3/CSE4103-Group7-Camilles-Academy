@@ -86,6 +86,14 @@ function matrix() {
     ['GET /api/resources/:id/download', [...ADMINS, 'teacher', 'student'], (a) => a.get('/api/resources/999999/download')],
     ['GET /api/classes/:classId/categories', [...ADMINS, 'teacher', 'student'], (a) => a.get(`/api/classes/${classes.diamondMath.id}/categories`)],
     ['POST /api/classes/:classId/categories', ['teacher'], (a) => a.post(`/api/classes/${classes.diamondMath.id}/categories`).send({})],
+    ['GET /api/classes/:classId/assignments', [...ADMINS, 'teacher', 'student'], (a) => a.get(`/api/classes/${classes.diamondMath.id}/assignments`)],
+    ['POST /api/classes/:classId/assignments', ['teacher'], (a) => a.post(`/api/classes/${classes.diamondMath.id}/assignments`).send({})],
+    ['PATCH /api/classes/:classId/assignments', ['teacher'], (a) => a.patch(`/api/classes/${classes.diamondMath.id}/assignments`).send({})],
+    ['POST /api/assignments/:id/submissions', ['student'], (a) => a.post('/api/assignments/999999/submissions')],
+    ['GET /api/assignments/:id/submissions', [...ADMINS, 'teacher', 'student'], (a) => a.get('/api/assignments/999999/submissions')],
+    ['GET /api/submissions/:id/download', [...ADMINS, 'teacher', 'student'], (a) => a.get('/api/submissions/999999/download')],
+    ['PUT /api/submissions/:id/grade', ['teacher'], (a) => a.put('/api/submissions/999999/grade').send({})],
+    ['POST /api/assignments/:id/grades/release', ['teacher'], (a) => a.post('/api/assignments/999999/grades/release')],
     ['GET /api/grading/queue', [...ADMINS, 'teacher'], (a) => a.get('/api/grading/queue')],
     ['PUT /api/attempts/:id/marks', ['teacher'], (a) => a.put('/api/attempts/999999/marks').send({})],
     ['POST /api/grades/publish', ['teacher'], (a) => a.post('/api/grades/publish').send({})],
@@ -134,15 +142,10 @@ describe('role permission matrix', () => {
   });
 });
 
-describe('teammate placeholder endpoints', () => {
-  test('require a session and answer 501 with the owning teammate', async () => {
+describe('placeholder endpoints', () => {
+  test('reports still answer 501 until they are built', async () => {
     const res = await agents.teacher.post('/api/reports/preview').send({});
     assert.equal(res.status, 501);
     assert.equal(res.body.error.code, 'NOT_IMPLEMENTED');
-    assert.match(res.body.error.message, /Morando Edwards/);
-
-    const assignments = await agents.student.get(`/api/classes/${world.classes.diamondMath.id}/assignments`);
-    assert.equal(assignments.status, 501);
-    assert.match(assignments.body.error.message, /Clarence Lucius/);
   });
 });

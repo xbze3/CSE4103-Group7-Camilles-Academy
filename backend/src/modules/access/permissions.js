@@ -48,6 +48,11 @@ export const PERMISSIONS = Object.freeze({
   'resources:read': { roles: [ADMIN, TEACHER, STUDENT] },
   'resources:manage': { roles: [TEACHER] },
 
+  // Component 6 - assignments
+  'assignments:read': { roles: [ADMIN, TEACHER, STUDENT] },
+  'assignments:manage': { roles: [TEACHER] },
+  'assignments:submit': { roles: [STUDENT] },
+
   // Component 7 - grading and the gradebook
   'grading:read': { roles: [ADMIN, TEACHER] },
   'grading:manage': { roles: [TEACHER] },

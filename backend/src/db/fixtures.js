@@ -14,6 +14,8 @@ const DATA_TABLES = [
   'resource_categories',
   'grade_history',
   'grades',
+  'assignment_submissions',
+  'assignments',
   'activity_events',
   'responses',
   'attempts',

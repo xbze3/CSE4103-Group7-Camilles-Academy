@@ -328,7 +328,7 @@ export async function updateGrade(actor, gradeId, changes, { ip }) {
  * unmarked work is never shown as zero.
  */
 export async function gradebook(classId, now = new Date()) {
-  const [students, tests, grades] = await Promise.all([
+  const [students, tests, grades, assignments, submitted] = await Promise.all([
     db('enrollments')
       .join('users', 'users.id', 'enrollments.student_id')
       .where({ 'enrollments.class_id': classId, 'enrollments.status': 'active' })
@@ -346,7 +346,13 @@ export async function gradebook(classId, now = new Date()) {
         db('questions').sum('max_marks').whereRaw('questions.test_id = tests.id').as('total_marks'),
       ),
     db('grades').where({ class_id: classId }),
+    db('assignments').where({ class_id: classId, status: 'published' }).orderBy([{ column: 'due_at' }, { column: 'id' }]),
+    db('assignment_submissions')
+      .join('assignments', 'assignments.id', 'assignment_submissions.assignment_id')
+      .where('assignments.class_id', classId)
+      .distinct('assignment_submissions.assignment_id', 'assignment_submissions.student_id'),
   ]);
+  const handedIn = new Set(submitted.map((row) => `${row.assignment_id}:${row.student_id}`));
 
   const manualTitles = [...new Set(grades.filter((grade) => grade.kind === 'manual').map((grade) => grade.title))].sort();
   const columns = [
@@ -357,6 +363,14 @@ export async function gradebook(classId, now = new Date()) {
       title: test.title,
       maxMarks: Number(test.total_marks ?? 0),
       closed: test.status === 'closed' || now >= test.closes_at,
+    })),
+    ...assignments.map((assignment) => ({
+      key: `assignment:${assignment.id}`,
+      kind: 'assignment',
+      assignmentId: assignment.id,
+      title: assignment.title,
+      maxMarks: Number(assignment.max_marks),
+      closed: now > assignment.due_at,
     })),
     ...manualTitles.map((title) => ({
       key: `manual:${title}`,
@@ -374,6 +388,12 @@ export async function gradebook(classId, now = new Date()) {
       if (column.kind === 'test') {
         cells[column.key] = testCell(
           own.filter((grade) => grade.test_id === column.assessmentId),
+          column.closed,
+        );
+      } else if (column.kind === 'assignment') {
+        cells[column.key] = assignmentCell(
+          own.find((grade) => grade.assignment_id === column.assignmentId),
+          handedIn.has(`${column.assignmentId}:${student.id}`),
           column.closed,
         );
       } else {
@@ -399,6 +419,22 @@ export async function gradebook(classId, now = new Date()) {
   return { classId, columns, rows };
 }
 
+/** A gradebook cell for an assignment: marked, handed in and waiting, missing, or not due yet. */
+function assignmentCell(grade, handedIn, closed) {
+  if (grade) {
+    return {
+      status: grade.status === 'published' ? 'published' : 'marked',
+      gradeId: grade.id,
+      attemptId: null,
+      marks: num(grade.marks),
+      maxMarks: num(grade.max_marks),
+      percent: percent(num(grade.marks), num(grade.max_marks)),
+    };
+  }
+  const status = handedIn ? 'needs_marking' : closed ? 'missing' : 'not_submitted';
+  return { status, gradeId: null, attemptId: null, marks: null, maxMarks: null, percent: null };
+}
+
 /**
  * A student's released results (REQ-101, 110 to 112): the best released attempt of each test,
  * and released manual marks. Unreleased work never appears here (REQ-90).
@@ -407,9 +443,16 @@ export async function releasedResults(studentId) {
   const rows = await db('grades')
     .join('subject_classes', 'subject_classes.id', 'grades.class_id')
     .leftJoin('tests', 'tests.id', 'grades.test_id')
+    .leftJoin('assignments', 'assignments.id', 'grades.assignment_id')
     .where({ 'grades.student_id': studentId, 'grades.status': 'published' })
     .orderBy([{ column: 'grades.published_at', order: 'desc' }, { column: 'grades.id', order: 'desc' }])
-    .select('grades.*', 'subject_classes.name as class_name', 'subject_classes.code as class_code', 'tests.title as test_title');
+    .select(
+      'grades.*',
+      'subject_classes.name as class_name',
+      'subject_classes.code as class_code',
+      'tests.title as test_title',
+      'assignments.title as assignment_title',
+    );
 
   const best = new Map();
   for (const row of rows) {
@@ -420,8 +463,9 @@ export async function releasedResults(studentId) {
   return [...best.values()].map((row) => ({
     id: row.id,
     kind: row.kind,
-    title: row.kind === 'test' ? row.test_title : row.title,
+    title: { test: row.test_title, assignment: row.assignment_title }[row.kind] ?? row.title,
     assessmentId: row.test_id ?? null,
+    assignmentId: row.assignment_id ?? null,
     attemptId: row.attempt_id ?? null,
     class: { id: row.class_id, name: row.class_name, code: row.class_code },
     marks: num(row.marks),

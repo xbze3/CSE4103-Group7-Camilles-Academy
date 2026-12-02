@@ -1,9 +1,7 @@
 /**
- * Resources (Design Spec component 4) are live. Assignment routes (component 6) are still
- * placeholders that answer 501 NOT_IMPLEMENTED.
+ * Resources and their categories (Design Spec component 4; SRS F7, F8).
  */
 import { Router } from 'express';
-import { NotImplementedError } from '../../lib/errors.js';
 import { singleFile } from '../../lib/uploads.js';
 import { authorize } from '../../middleware/authorize.js';
 import { requireClassAccess } from '../../middleware/scope.js';
@@ -17,14 +15,6 @@ import {
   listQuery,
   updateResourceBody,
 } from './resource.schemas.js';
-
-const OWNER = 'Clarence Lucius';
-
-function placeholder(area) {
-  return function notImplemented() {
-    throw new NotImplementedError(OWNER, area);
-  };
-}
 
 export const resourceRouter = Router();
 
@@ -87,11 +77,3 @@ resourceRouter.delete(
   requireClassAccess('teach'),
   controller.deleteCategory,
 );
-
-// Component 6 - Assignment Management
-resourceRouter.get('/classes/:classId/assignments', placeholder('Listing assignments'));
-resourceRouter.post('/classes/:classId/assignments', placeholder('Creating assignments'));
-resourceRouter.patch('/classes/:classId/assignments', placeholder('Editing assignments'));
-resourceRouter.post('/assignments/:id/submissions', placeholder('Submitting assignments'));
-resourceRouter.get('/assignments/:id/submissions', placeholder('Submission statuses'));
-resourceRouter.get('/submissions/:id/download', placeholder('Downloading submissions'));

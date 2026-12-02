@@ -282,6 +282,7 @@ export interface Result {
   title: string;
   assessmentId: number | null;
   attemptId: number | null;
+  assignmentId: number | null;
   class: { id: number; name: string; code: string };
   marks: number;
   maxMarks: number;
@@ -327,6 +328,6 @@ export interface GradebookCell {
 
 export interface Gradebook {
   classId: number;
-  columns: { key: string; kind: 'test' | 'manual'; assessmentId?: number; title: string; maxMarks: number; closed: boolean }[];
+  columns: { key: string; kind: 'test' | 'assignment' | 'manual'; assessmentId?: number; assignmentId?: number; title: string; maxMarks: number; closed: boolean }[];
   rows: { student: { id: number; name: string; userCode: string }; cells: Record<string, GradebookCell>; overall: { percent: number | null; counted: number } }[];
 }

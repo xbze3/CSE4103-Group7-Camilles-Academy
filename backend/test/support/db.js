@@ -37,6 +37,8 @@ const TABLES = [
   'resource_categories',
   'grade_history',
   'grades',
+  'assignment_submissions',
+  'assignments',
   'responses',
   'attempts',
   'assessment_exceptions',
