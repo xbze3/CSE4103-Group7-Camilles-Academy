@@ -5,7 +5,7 @@ Sources: `Project Charter.docx`, `CSE4103 - Applied Project - Group 7 - Project 
 
 Tick a box (`[x]`) when a task is done.
 
-**Status on 2 December 2026:** sections 1 to 5 and 7.1 to 7.2 are built and tested on the branch `feature/complete-prototype` (238 backend tests, 58 frontend tests). What is left is section 8 (testing documents, report and presentation), the walk-through in 7.3, the test-case document in 4.6, and the decisions in section 6.
+**Status on 2 December 2026:** sections 1 to 5 and 7.1 to 7.2 are built and tested on the branch `feature/complete-prototype` (238 backend tests, 58 frontend tests). The testing documents are written: [test plan and deployment strategy](test-plan-and-deployment-strategy.md) (M5), [test cases](test-cases.md), [defect log](defect-log.md), [test report](test-report.md) (draft), [user guide](user-guide.md), [known limitations](known-limitations.md) and the [acceptance record](acceptance-record.md) to sign. What is left: the team runs the manual test cases (7.3) and fills in the test report (8.5), the client review (8.4), the final report and presentation (8.8), and the signatures (8.9).
 
 ## Definition of done
 
@@ -83,7 +83,7 @@ Owner: Morando Edwards. Named in the Charter's risk table.
 - [x] 4.3 **Controlled testing period**: open and close dates, plus exceptions (3.2, 3.6).
 - [x] 4.4 **Question randomisation**: add a `shuffleQuestions` setting to the test schemas and store a shuffled order for each attempt. *Not started; there is no setting yet.*
 - [x] 4.5 **Activity records**: record attempt started, answers saved, submitted and auto-closed (F18, REQ-123, 124).
-- [ ] 4.6 Write at least one test case per control and add them to the test-case document (8.1).
+- [x] 4.6 Write at least one test case per control and add them to the test-case document (8.1).
 
 ## 5. Grading, gradebook and published results: SRS F12 to F14 (REQ-77 to 99)
 
@@ -123,13 +123,13 @@ Owners: Clarence Lucius, Andrea, Ameera.
 
 Owners: whole team. Anyootookeeuh Ward leads workflow testing and bug reporting.
 
-- [ ] 8.1 Test-case document mapping each test to REQ numbers (WBS 5.1, **overdue**).
-- [ ] 8.2 Defect log (WBS 5.3, **overdue**).
-- [ ] 8.3 **M5 Test Plan and Deployment Strategy, due 4 Dec.**
+- [x] 8.1 Test-case document mapping each test to REQ numbers (WBS 5.1, **overdue**).
+- [x] 8.2 Defect log (WBS 5.3, **overdue**).
+- [x] 8.3 **M5 Test Plan and Deployment Strategy, due 4 Dec.**
 - [ ] 8.4 Stakeholder prototype review with Camille's Academy, with feedback recorded (WBS 6.1, due 27 Nov, not recorded).
 - [ ] 8.5 Test report: at least 90% of core requirements pass, all critical defects closed (7 to 10 Dec).
-- [ ] 8.6 User guides for each role.
-- [ ] 8.7 Known-limitations list, including whatever section 6 leaves out.
+- [x] 8.6 User guides for each role.
+- [x] 8.7 Known-limitations list, including whatever section 6 leaves out.
 - [ ] 8.8 Final report (WBS 7.4), presentation and demo materials (8.1), rehearsal (8.2).
 - [ ] 8.9 Acceptance record signed by the client, supervisor and project manager.
 
