@@ -4,13 +4,14 @@ import { useParams } from 'next/navigation';
 import { QueryBoundary } from '@/components/QueryBoundary';
 import { Alert, EmptyState } from '@/components/ui/Feedback';
 import { PageHeader, StatCard } from '@/components/ui/Layout';
-import { GradesTable } from '@/features/assignments/GradesTable';
+import { averagePercent, ResultsTable } from '@/features/grading/ResultsTable';
+import { useStudentResults } from '@/features/grading/api';
 import { useAuth } from '@/features/auth/AuthProvider';
 import type { GuardianLink } from '@/lib/api/types';
-import { useChildren, useChildResults } from './api';
+import { useChildren } from './api';
 
 function Results({ link }: { link: GuardianLink }) {
-  const query = useChildResults(link.student.id);
+  const query = useStudentResults(link.student.id);
   return (
     <>
       <PageHeader
@@ -19,17 +20,16 @@ function Results({ link }: { link: GuardianLink }) {
         crumbs={[{ label: 'Dashboard', href: '/parent' }, { label: link.student.name }]}
       />
       <QueryBoundary query={query}>
-        {(grades) => {
-          const percentages = grades.filter((grade) => grade.maxMarks > 0).map((grade) => (grade.marks / grade.maxMarks) * 100);
-          const average = percentages.length ? Math.round(percentages.reduce((sum, value) => sum + value, 0) / percentages.length) : null;
+        {(results) => {
+          const average = averagePercent(results);
           return (
             <div className="space-y-6">
               <Alert tone="info">Only results that a teacher has released are shown. Anything still being marked does not appear here.</Alert>
               <div className="grid max-w-md grid-cols-2 gap-3">
-                <StatCard label="Released results" value={grades.length} />
-                <StatCard label="Average" value={average === null ? '—' : `${average}%`} hint="Of released results" />
+                <StatCard label="Released results" value={results.length} />
+                <StatCard label="Average score" value={average === null ? 'None yet' : `${average}%`} hint="Of released results" />
               </div>
-              <GradesTable grades={grades} />
+              <ResultsTable results={results} linkAttempts={false} />
             </div>
           );
         }}

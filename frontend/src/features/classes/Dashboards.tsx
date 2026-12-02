@@ -9,6 +9,7 @@ import { useAssessmentsForClasses, useMyAssessments } from '@/features/assessmen
 import { AvailabilityBadge, StatusBadge } from '@/features/assessments/badges';
 import { useAssignmentsForClasses } from '@/features/assignments/api';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { useMarkingQueue } from '@/features/grading/api';
 import { cn } from '@/lib/cn';
 import { useIsDemo } from '@/lib/fallback';
 import { formatDateTime, relativeTime } from '@/lib/format';
@@ -140,6 +141,37 @@ function Timeline({ classes }: { classes: ClassSummary[] }) {
   );
 }
 
+/** Attempts with short answers waiting for marks, oldest first. */
+function ToMark() {
+  const queue = useMarkingQueue();
+  const items = queue.data ?? [];
+  return (
+    <Card>
+      <CardHeader title="To mark" action={items.length > 0 ? <Badge tone="amber">{items.length}</Badge> : undefined} />
+      {queue.isPending ? (
+        <div className="p-4">
+          <Skeleton className="h-10 w-full" />
+        </div>
+      ) : items.length === 0 ? (
+        <p className="p-5 text-sm text-slate-600">Nothing waiting. Short answers appear here when students submit a test.</p>
+      ) : (
+        <ul className="divide-y divide-rule">
+          {items.slice(0, 6).map((item) => (
+            <li key={item.attemptId}>
+              <Link href={`/attempts/${item.attemptId}`} className="group block border-l-4 border-marker px-4 py-3 transition-colors hover:bg-slate-50">
+                <span className="block truncate font-medium text-ink decoration-2 underline-offset-2 group-hover:underline">{item.student.name}</span>
+                <span className="block truncate text-sm text-slate-600">
+                  {item.assessment.title}, {item.pendingAnswers === 1 ? '1 answer' : `${item.pendingAnswers} answers`}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
 function TeacherBody({ classes, firstName }: { classes: ClassSummary[]; firstName: string }) {
   const tests = useAssessmentsForClasses(classes.map((item) => item.id));
   const drafts = tests.items.filter((item) => item.status === 'draft');
@@ -164,6 +196,7 @@ function TeacherBody({ classes, firstName }: { classes: ClassSummary[]; firstNam
           <CourseGrid classes={classes} role="teacher" />
         </section>
         <aside className="space-y-6">
+          <ToMark />
           <Card>
             <CardHeader title="Recent tests" />
             {tests.isPending ? (

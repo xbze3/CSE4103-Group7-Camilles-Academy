@@ -1,6 +1,6 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
-import type { Assignment, AssignmentInput, StudentGrade, Submission } from '@/lib/contracts/assignments';
+import type { Assignment, AssignmentInput, Submission } from '@/lib/contracts/assignments';
 import { demoAssignments } from '@/lib/demo/assignments';
 import { isDemo, withFallback } from '@/lib/fallback';
 
@@ -101,18 +101,6 @@ export const releaseMarks = (assignmentId: number) =>
     () => demoAssignments.release(assignmentId),
   );
 
-export function useMyGrades(studentId: number) {
-  return useQuery({
-    queryKey: assignmentKeys.grades(studentId),
-    queryFn: () =>
-      withFallback(
-        'assignments',
-        async () => (await api<StudentGrade[]>('/me/grades')).data,
-        () => demoAssignments.myGrades(studentId),
-        { probe: 'GET /me/grades' },
-      ),
-  });
-}
 
 /** Downloads a submission through the authorised endpoint (a saved blob in demo mode). */
 export function downloadSubmission(submission: Pick<Submission, 'id' | 'fileName'>) {

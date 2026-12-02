@@ -1,6 +1,6 @@
 'use client';
 
-import { ClipboardList, FileText, FolderOpen, Users } from 'lucide-react';
+import { ClipboardList, FileText, FolderOpen, Table2, Users } from 'lucide-react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { QueryBoundary } from '@/components/QueryBoundary';
 import { Alert, EmptyState } from '@/components/ui/Feedback';
@@ -10,13 +10,14 @@ import { Tabs, type TabItem } from '@/components/ui/Tabs';
 import { AssignmentsTab } from '@/features/assignments/AssignmentsTab';
 import { StudentAssessmentList, TeacherAssessmentTable } from '@/features/assessments/AssessmentLists';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { GradebookTab } from '@/features/grading/GradebookTab';
 import { ResourcesTab } from '@/features/resources/ResourcesTab';
 import { formatDate } from '@/lib/format';
 import type { ClassSummary } from '@/lib/api/types';
 import { useClass, useClassStudents } from './api';
 import { subjectColour } from './courseStyle';
 
-type TabId = 'resources' | 'assessments' | 'assignments' | 'students';
+type TabId = 'resources' | 'assessments' | 'assignments' | 'gradebook' | 'students';
 
 function StudentsTab({ classId }: { classId: number }) {
   const query = useClassStudents(classId);
@@ -95,7 +96,7 @@ function ClassBody({ item, role }: { item: ClassSummary; role: 'teacher' | 'stud
     { id: 'assessments', label: 'Assessments', icon: ClipboardList },
     { id: 'assignments', label: 'Assignments', icon: FileText },
   ];
-  if (role === 'teacher') tabs.push({ id: 'students', label: 'Students', icon: Users });
+  if (role === 'teacher') tabs.push({ id: 'gradebook', label: 'Gradebook', icon: Table2 }, { id: 'students', label: 'Students', icon: Users });
 
   const requested = searchParams.get('tab');
   const active = (tabs.find((tab) => tab.id === requested)?.id ?? tabs[0].id) as TabId;
@@ -114,6 +115,7 @@ function ClassBody({ item, role }: { item: ClassSummary; role: 'teacher' | 'stud
         {active === 'assessments' &&
           (role === 'teacher' ? <TeacherAssessmentTable classId={item.id} showCreate={item.status === 'active'} /> : <StudentAssessmentList classId={item.id} />)}
         {active === 'assignments' && <AssignmentsTab classId={item.id} className={item.name} role={role} archived={item.status === 'archived'} />}
+        {active === 'gradebook' && <GradebookTab classId={item.id} archived={item.status === 'archived'} />}
         {active === 'students' && <StudentsTab classId={item.id} />}
       </div>
     </>

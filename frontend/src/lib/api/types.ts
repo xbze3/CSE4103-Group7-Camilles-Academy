@@ -235,6 +235,14 @@ export interface AttemptQuestion {
   options?: { id: number; text: string }[];
   answer: AnswerValue;
   savedAt: string | null;
+  /** Teachers always; students once the results are released. */
+  marking?: {
+    marks: number | null;
+    autoMarked: boolean;
+    feedback: string | null;
+    /** Option id for multiple choice, true/false for true/false, null for short answers. */
+    correctAnswer: number | boolean | null;
+  };
 }
 
 export interface Attempt extends AttemptSummary {
@@ -249,4 +257,76 @@ export interface Attempt extends AttemptSummary {
   };
   questions: AttemptQuestion[];
   studentId?: number;
+  /** Teachers and administrators only. */
+  student?: { id: number; name: string; userCode: string };
+  /** null before submission. Students see only "awaiting_release" until the teacher releases results. */
+  grade: AttemptGrade | { status: 'awaiting_release' } | null;
+}
+
+export type GradeStatus = 'needs_marking' | 'marked' | 'published';
+
+export interface AttemptGrade {
+  id: number;
+  status: GradeStatus;
+  marks: number | null;
+  maxMarks: number;
+  percent: number | null;
+  feedback: string | null;
+  releasedAt: string | null;
+}
+
+/** A released result, as a student or their parent sees it. */
+export interface Result {
+  id: number;
+  kind: 'test' | 'manual' | 'assignment';
+  title: string;
+  assessmentId: number | null;
+  attemptId: number | null;
+  class: { id: number; name: string; code: string };
+  marks: number;
+  maxMarks: number;
+  percent: number;
+  feedback: string | null;
+  releasedAt: string;
+}
+
+export type Participation = 'completed' | 'in_progress' | 'not_attempted';
+
+export interface AssessmentResults {
+  assessmentId: number;
+  summary: { enrolled: number; completed: number; inProgress: number; notAttempted: number };
+  students: {
+    student: { id: number; name: string; userCode: string };
+    participation: Participation;
+    attempts: (AttemptSummary & { grade: { status: GradeStatus; marks: number | null; maxMarks: number } | null })[];
+    exception: { opensAt: string | null; closesAt: string | null; extraAttempts: number; reason: string } | null;
+  }[];
+}
+
+export interface MarkingQueueItem {
+  gradeId: number;
+  attemptId: number;
+  attemptNumber: number;
+  submittedAt: string;
+  pendingAnswers: number;
+  assessment: { id: number; title: string };
+  class: { id: number; name: string; code: string };
+  student: { id: number; name: string; userCode: string };
+}
+
+export type GradebookCellStatus = 'published' | 'marked' | 'needs_marking' | 'not_submitted' | 'missing' | 'not_recorded';
+
+export interface GradebookCell {
+  status: GradebookCellStatus;
+  gradeId: number | null;
+  attemptId: number | null;
+  marks: number | null;
+  maxMarks: number | null;
+  percent: number | null;
+}
+
+export interface Gradebook {
+  classId: number;
+  columns: { key: string; kind: 'test' | 'manual'; assessmentId?: number; title: string; maxMarks: number; closed: boolean }[];
+  rows: { student: { id: number; name: string; userCode: string }; cells: Record<string, GradebookCell>; overall: { percent: number | null; counted: number } }[];
 }

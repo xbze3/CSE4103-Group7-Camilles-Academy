@@ -2,18 +2,22 @@
 
 import { QueryBoundary } from '@/components/QueryBoundary';
 import { PageHeader } from '@/components/ui/Layout';
-import { useMyGrades } from '@/features/assignments/api';
-import { GradesTable } from '@/features/assignments/GradesTable';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { useMyResults } from '@/features/grading/api';
+import { ResultsTable } from '@/features/grading/ResultsTable';
 
 export default function MyGradesPage() {
   const { user } = useAuth();
-  const query = useMyGrades(user?.id ?? 0);
+  const query = useMyResults();
   if (!user) return null;
   return (
     <>
-      <PageHeader title="My Grades" description="Marks and feedback your teachers have released." crumbs={[{ label: 'Dashboard', href: '/student' }, { label: 'My Grades' }]} />
-      <QueryBoundary query={query}>{(grades) => <GradesTable grades={grades} />}</QueryBoundary>
+      <PageHeader
+        title="My Grades"
+        description="Marks and feedback your teachers have released. Open a test to see how each answer was marked."
+        crumbs={[{ label: 'Dashboard', href: '/student' }, { label: 'My Grades' }]}
+      />
+      <QueryBoundary query={query}>{(results) => <ResultsTable results={results} linkAttempts />}</QueryBoundary>
     </>
   );
 }

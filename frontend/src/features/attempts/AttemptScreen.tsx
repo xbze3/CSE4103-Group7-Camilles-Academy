@@ -9,20 +9,22 @@ import { Confirm } from '@/components/ui/Confirm';
 import { Alert, Badge } from '@/components/ui/Feedback';
 import { Card, CardHeader } from '@/components/ui/Layout';
 import { errorMessage } from '@/lib/api/client';
-import type { AnswerValue, Attempt } from '@/lib/api/types';
+import type { AnswerValue, Attempt, AttemptGrade } from '@/lib/api/types';
 import { clockOffset, isAnswered, remainingMs, saveDelay, timerAnnouncement } from '@/lib/attempt';
 import { formatDateTime } from '@/lib/format';
 import { useNow } from '@/lib/useNow';
 import { attemptKeys, submitAttempt, type LoadedAttempt } from './api';
 import { AnswerInput, QuestionRail, ReviewList, SaveStatus, TimerPill } from './AttemptParts';
 import { useAutosave } from './useAutosave';
+import { MarkingView } from '@/features/grading/MarkingView';
 
 /** The server keeps accepting answers this long after the deadline, so wait it out before asking. */
 const SERVER_GRACE_MS = 6_000;
 
 export function AttemptScreen({ loaded, canAnswer }: { loaded: LoadedAttempt; canAnswer: boolean }) {
   const { attempt } = loaded;
-  if (attempt.status === 'submitted' || !canAnswer) return <SubmittedView attempt={attempt} canAnswer={canAnswer} />;
+  if (!canAnswer) return <MarkingView loaded={loaded} />;
+  if (attempt.status === 'submitted') return <SubmittedView attempt={attempt} />;
   return <TakingView key={attempt.id} loaded={loaded} />;
 }
 
@@ -218,23 +220,33 @@ const REASONS = {
   test_closed: 'Your teacher closed the test, so your saved answers were submitted for you.',
 } as const;
 
-/** After submission (REQ-67), and the read-only view teachers open from the results. */
-function SubmittedView({ attempt, canAnswer }: { attempt: Attempt; canAnswer: boolean }) {
+/** After submission (REQ-67), and again once the teacher releases the marks. */
+function SubmittedView({ attempt }: { attempt: Attempt }) {
   const answers = useMemo(() => new Map(attempt.questions.map((question) => [question.id, question.answer])), [attempt.questions]);
   const answered = attempt.questions.filter((question) => isAnswered(question.answer)).length;
-  const backHref = canAnswer ? '/assessments' : `/classes/${attempt.assessment.class.id}?tab=assessments`;
+  const released = attempt.grade && 'id' in attempt.grade ? (attempt.grade as AttemptGrade) : null;
   const heading = useRef<HTMLDivElement>(null);
   // Move focus to the confirmation so screen readers announce it.
   useEffect(() => heading.current?.focus(), []);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      {attempt.status === 'submitted' && canAnswer && (
-        <div ref={heading} tabIndex={-1} role="status" className="fade-in mb-8 text-center focus:outline-none">
-          <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-green-100 text-green-700">
-            <CheckCircle2 className="size-8" aria-hidden />
-          </span>
-          <h1 className="mt-4 text-2xl font-semibold tracking-tight text-slate-900">Test submitted</h1>
+      {released ? (
+        <div ref={heading} tabIndex={-1} role="status" className="mb-8 focus:outline-none">
+          <p className="text-slate-600">Your result</p>
+          <p className="text-5xl font-bold tabular-nums tracking-tight text-ink">
+            {released.marks}
+            <span className="text-2xl font-normal text-slate-500"> / {released.maxMarks}</span>
+            <span className="ml-4 rounded-sm bg-marker/50 px-2 text-3xl">{released.percent}%</span>
+          </p>
+          {released.feedback && (
+            <blockquote className="mt-4 max-w-prose border-l-4 border-brand-600 pl-4 text-lg text-ink">{released.feedback}</blockquote>
+          )}
+        </div>
+      ) : (
+        <div ref={heading} tabIndex={-1} role="status" className="mb-8 text-center focus:outline-none">
+          <CheckCircle2 className="mx-auto size-12 text-brand-600" aria-hidden />
+          <h1 className="mt-3 text-2xl font-bold tracking-tight text-ink">Test submitted</h1>
           <p className="mt-1 text-slate-600">{attempt.submitReason ? REASONS[attempt.submitReason] : null}</p>
         </div>
       )}
@@ -261,9 +273,9 @@ function SubmittedView({ attempt, canAnswer }: { attempt: Attempt; canAnswer: bo
         </dl>
         <ReviewList questions={attempt.questions} answers={answers} />
       </Card>
-      {canAnswer && <p className="mt-4 text-sm text-slate-600">Your teacher will release your marks once the test has been marked.</p>}
-      <Link href={backHref} className={buttonClass('secondary', 'md', 'mt-6')}>
-        <ArrowLeft className="size-4" aria-hidden /> {canAnswer ? 'Back to assessments' : 'Back to the class'}
+      {!released && <p className="mt-4 text-sm text-slate-600">Your teacher will release your marks once the test has been marked.</p>}
+      <Link href={released ? '/grades' : '/assessments'} className={buttonClass('secondary', 'md', 'mt-6')}>
+        <ArrowLeft className="size-4" aria-hidden /> {released ? 'Back to my grades' : 'Back to assessments'}
       </Link>
     </div>
   );

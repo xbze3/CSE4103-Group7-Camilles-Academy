@@ -175,20 +175,33 @@ export function ReviewList({
   return (
     <ol className="divide-y divide-slate-100">
       {questions.map((question, index) => {
-        const text = describeAnswer(question, answers.get(question.id) ?? null);
+        const answer = answers.get(question.id) ?? null;
+        const text = describeAnswer(question, answer);
+        const marking = question.marking;
+        const correct = marking?.correctAnswer;
         const body = (
           <>
-            <span className="w-8 shrink-0 pt-0.5 text-sm font-semibold tabular-nums text-slate-500">{question.number}</span>
+            <span className="w-8 shrink-0 pt-0.5 text-sm font-bold tabular-nums text-slate-500">{question.number}</span>
             <span className="min-w-0 flex-1">
-              <span className="line-clamp-2 block text-slate-900">{question.prompt}</span>
+              <span className={cn('block text-ink', !marking && 'line-clamp-2')}>{question.prompt}</span>
               {text ? (
-                <span className="mt-1 line-clamp-2 block text-sm text-slate-600">{text}</span>
+                <span className={cn('mt-1 block text-sm text-slate-700', !marking && 'line-clamp-2')}>{text}</span>
               ) : (
-                <span className="mt-1 flex items-center gap-1 text-sm font-medium text-amber-800">
+                <span className="mt-1 flex items-center gap-1 text-sm font-bold text-amber-800">
                   <AlertCircle className="size-3.5" aria-hidden /> Not answered
                 </span>
               )}
+              {correct != null && answer !== correct && (
+                <span className="mt-1 block text-sm font-bold text-ink">Correct answer: {describeAnswer(question, correct)}</span>
+              )}
+              {marking?.feedback && <span className="mt-1 block border-l-2 border-brand-600 pl-2 text-sm text-ink">{marking.feedback}</span>}
             </span>
+            {marking && (
+              <span className="shrink-0 pt-0.5 text-right font-bold tabular-nums text-ink">
+                {marking.marks ?? '?'}
+                <span className="font-normal text-slate-500"> / {question.maxMarks}</span>
+              </span>
+            )}
           </>
         );
         return (
