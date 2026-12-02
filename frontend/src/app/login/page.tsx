@@ -1,6 +1,6 @@
 'use client';
 
-import { BookOpen, ClipboardCheck, Eye, EyeOff, FileText, GraduationCap, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
@@ -10,12 +10,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { dashboardFor } from '@/features/auth/nav';
 import { errorMessage } from '@/lib/api/client';
 
-const FEATURES = [
-  { icon: BookOpen, text: 'Class resources, notes and links in one place' },
-  { icon: FileText, text: 'Assignments with clear deadlines and feedback' },
-  { icon: ClipboardCheck, text: 'Online tests set by your teachers' },
-  { icon: ShieldCheck, text: 'Private to your campus, classes and family' },
-];
+const CAMPUSES = ['Soesdyke', 'Diamond', 'Crane', 'Lusignan'];
 
 function LoginForm() {
   const { status, user, login } = useAuth();
@@ -44,41 +39,31 @@ function LoginForm() {
   }
 
   return (
-    <main className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
-      <aside className="banner-pattern relative hidden flex-col justify-between overflow-hidden bg-linear-to-br from-brand-600 via-brand-700 to-brand-900 p-12 text-white lg:flex">
-        <div className="flex items-center gap-3">
-          <span className="flex size-11 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/30">
-            <GraduationCap className="size-6" aria-hidden />
-          </span>
-          <span className="text-xl font-semibold">Camille&apos;s Academy</span>
-        </div>
+    <main className="grid min-h-screen lg:grid-cols-[1fr_1.1fr]">
+      <aside className="hidden flex-col justify-between bg-brand-800 p-12 text-white lg:flex">
+        <p className="text-2xl font-bold tracking-tight">Camille&apos;s Academy</p>
         <div>
-          <h2 className="max-w-md text-4xl font-semibold leading-tight tracking-tight">Everything for your classes, in one place.</h2>
-          <ul className="mt-8 space-y-4">
-            {FEATURES.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-3 text-blue-50">
-                <span className="flex size-9 items-center justify-center rounded-lg bg-white/15 ring-1 ring-white/25">
-                  <Icon className="size-[18px]" aria-hidden />
-                </span>
-                {text}
-              </li>
-            ))}
-          </ul>
+          <h2 className="max-w-md text-4xl font-bold leading-tight tracking-tight">Your classes, tests and results in one place.</h2>
+          <p className="mt-4 max-w-md text-lg text-brand-100">For students, teachers and parents at all four campuses.</p>
         </div>
-        <p className="text-sm text-blue-100">Soesdyke · Diamond · Crane · Lusignan</p>
+        <ul className="grid grid-cols-2 border-t border-white/25 text-brand-100">
+          {CAMPUSES.map((campus) => (
+            <li key={campus} className="border-b border-white/15 py-2.5 odd:pr-4">
+              {campus}
+            </li>
+          ))}
+        </ul>
       </aside>
 
-      <section className="flex items-center justify-center bg-linear-to-b from-brand-50 to-slate-100 px-4 py-10 lg:bg-none lg:bg-white">
-        <div className="fade-in w-full max-w-sm">
-          <div className="mb-6 flex flex-col items-center text-center lg:items-start lg:text-left">
-            <span className="mb-3 flex size-14 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-lift lg:hidden">
-              <GraduationCap className="size-8" aria-hidden />
-            </span>
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Camille&apos;s Academy</h1>
-            <p className="text-sm text-slate-600">Sign in to your learning platform</p>
+      <section className="flex items-center justify-center px-4 py-10">
+        <div className="w-full max-w-sm">
+          <div className="mb-6">
+            <p className="mb-6 text-xl font-bold tracking-tight text-ink lg:hidden">Camille&apos;s Academy</p>
+            <h1 className="text-2xl font-bold tracking-tight text-ink">Log in</h1>
+            <p className="text-slate-600">Use the email or user ID your campus gave you.</p>
           </div>
 
-          <form onSubmit={submit} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
+          <form onSubmit={submit} className="space-y-4 rounded-lg border border-rule bg-white p-6">
             {expired && !error && <Alert tone="warning">Your session has expired. Please log in again.</Alert>}
             {error && <Alert tone="error">{error}</Alert>}
 
@@ -129,7 +114,7 @@ function LoginForm() {
             <Button type="submit" className="w-full" loading={busy}>
               Log in
             </Button>
-            <p className="text-center text-xs text-slate-500">Can&apos;t sign in? Ask your campus administrator.</p>
+            <p className="text-sm text-slate-600">Can&apos;t log in? Ask your campus administrator to reset your password.</p>
           </form>
         </div>
       </section>

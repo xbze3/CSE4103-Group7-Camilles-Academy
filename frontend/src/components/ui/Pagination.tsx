@@ -7,7 +7,7 @@ export function Pagination({ meta, onPage }: { meta: PageMeta | undefined; onPag
   return (
     <div className="mt-4 flex items-center justify-between text-sm text-slate-600">
       <span>
-        Page {meta.page} of {meta.totalPages} · {meta.total} in total
+        Page {meta.page} of {meta.totalPages}, {meta.total} in total
       </span>
       <div className="flex gap-2">
         <Button variant="secondary" size="sm" disabled={meta.page <= 1} onClick={() => onPage(meta.page - 1)}>

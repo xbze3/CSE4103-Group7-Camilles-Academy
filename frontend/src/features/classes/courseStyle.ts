@@ -1,18 +1,17 @@
-/** Course banners keep to the blue scheme with a little variety, so classes are easy to tell apart at a glance. */
-const GRADIENTS = [
-  'from-blue-600 to-blue-800',
-  'from-sky-500 to-blue-700',
-  'from-indigo-500 to-blue-800',
-  'from-cyan-600 to-blue-700',
-  'from-blue-500 to-indigo-700',
-  'from-blue-700 to-slate-800',
+/**
+ * Each subject has one flat colour, like the cover of an exercise book, so a class is
+ * recognised by colour before its name is read. Unknown subjects share the school green.
+ */
+const SUBJECT_COLOURS: [RegExp, string][] = [
+  [/math/i, '#2e5aa8'],
+  [/english|literature/i, '#a23b4e'],
+  [/physics/i, '#6a4c93'],
+  [/chemistry/i, '#b5651d'],
+  [/biology|science/i, '#3f7d3a'],
+  [/history|social|geography/i, '#8a6a1f'],
+  [/spanish|french|language/i, '#1f7a8c'],
 ];
 
-export function courseGradient(id: number): string {
-  return GRADIENTS[Math.abs(id) % GRADIENTS.length];
-}
-
-/** "Form 4 Mathematics" -> "MATHEMATICS" style label for the banner watermark. */
-export function subjectLabel(subject: string): string {
-  return subject.trim().slice(0, 14).toUpperCase();
+export function subjectColour(subject: string): string {
+  return SUBJECT_COLOURS.find(([pattern]) => pattern.test(subject))?.[1] ?? '#23664f';
 }

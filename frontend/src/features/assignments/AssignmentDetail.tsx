@@ -66,7 +66,7 @@ function Detail({ assignment, classId, className, teacherId }: { assignment: Ass
     <>
       <PageHeader
         title={assignment.title}
-        description={`${className} · due ${formatDateTime(assignment.dueAt)} · ${assignment.maxMarks} marks`}
+        description={`${className}, due ${formatDateTime(assignment.dueAt)}, ${assignment.maxMarks} marks`}
         crumbs={[
           { label: 'Dashboard', href: '/teacher' },
           { label: 'My Classes', href: '/classes' },
@@ -87,7 +87,7 @@ function Detail({ assignment, classId, className, teacherId }: { assignment: Ass
       <DemoNotice area="assignments" />
       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-slate-600">
         <Badge tone={assignment.status === 'published' ? 'green' : 'gray'}>{assignment.status === 'published' ? 'Published' : 'Draft'}</Badge>
-        <span>{assignment.allowLate ? 'Late work accepted' : 'No late work'}</span>·<span>{assignment.allowResubmission ? 'Resubmission allowed' : 'No resubmission'}</span>
+        <span>{assignment.allowLate ? 'Late work accepted' : 'No late work'}</span>, <span>{assignment.allowResubmission ? 'Resubmission allowed' : 'No resubmission'}</span>
       </div>
       {assignment.instructions && <p className="mb-6 max-w-3xl whitespace-pre-line text-sm text-slate-700">{assignment.instructions}</p>}
 
@@ -131,7 +131,7 @@ function Detail({ assignment, classId, className, teacherId }: { assignment: Ass
                   {submission ? (
                     <span>
                       {submission.fileName}
-                      {submission.version > 1 && <span className="text-xs text-slate-500"> · v{submission.version}</span>}
+                      {submission.version > 1 && <span className="text-xs text-slate-500"> (version {submission.version})</span>}
                     </span>
                   ) : (
                     '—'

@@ -23,7 +23,7 @@ export default function NewAssessmentPage() {
           <>
             <PageHeader
               title="New test"
-              description={`${item.name} · ${item.code}`}
+              description={`${item.name} (${item.code})`}
               crumbs={[
                 { label: 'Dashboard', href: '/teacher' },
                 { label: 'My Classes', href: '/classes' },

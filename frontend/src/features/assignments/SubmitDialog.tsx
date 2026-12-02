@@ -95,7 +95,7 @@ export function SubmitDialog({ assignment, actor, resubmit, late, onClose }: Pro
         </Field>
         {file && !fileError && (
           <p className="text-xs text-slate-500">
-            {file.name} · {fileSize(file.size)}
+            {file.name}, {fileSize(file.size)}
           </p>
         )}
         {busy && (

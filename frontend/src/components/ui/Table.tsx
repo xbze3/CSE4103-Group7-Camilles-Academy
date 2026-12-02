@@ -18,7 +18,7 @@ export function TBody({ children }: { children: ReactNode }) {
 }
 
 export function Th({ className, ...rest }: ThHTMLAttributes<HTMLTableCellElement>) {
-  return <th scope="col" className={cn('whitespace-nowrap px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500', className)} {...rest} />;
+  return <th scope="col" className={cn('whitespace-nowrap px-4 py-3 text-left text-sm font-bold text-slate-700', className)} {...rest} />;
 }
 
 export function Td({ className, ...rest }: TdHTMLAttributes<HTMLTableCellElement>) {

@@ -20,7 +20,7 @@ export default function AssessmentPage() {
         <>
           <PageHeader
             title={assessment.title}
-            description={`${assessment.class.name} · ${assessment.class.code}`}
+            description={`${assessment.class.name} (${assessment.class.code})`}
             crumbs={[
               { label: 'Dashboard', href: '/teacher' },
               { label: 'My Classes', href: '/classes' },

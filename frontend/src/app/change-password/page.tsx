@@ -45,8 +45,8 @@ export default function ChangePasswordPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-linear-to-b from-brand-50 to-slate-100 px-4 py-10">
-      <form onSubmit={submit} className="w-full max-w-sm space-y-4 fade-in rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
+    <main className="flex min-h-screen items-center justify-center px-4 py-10">
+      <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-lg border border-rule bg-white p-6">
         <div className="flex items-center gap-3">
           <span className="flex size-10 items-center justify-center rounded-full bg-brand-100 text-brand-700">
             <KeyRound className="size-5" aria-hidden />

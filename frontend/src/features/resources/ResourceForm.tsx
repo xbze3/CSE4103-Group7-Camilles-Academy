@@ -144,7 +144,7 @@ export function ResourceForm({ classId, categories, mode, onClose }: Props) {
         )}
         {file && !errors.file && (
           <p className="-mt-2 text-xs text-slate-500">
-            {file.name} · {fileSize(file.size)}
+            {file.name}, {fileSize(file.size)}
           </p>
         )}
 

@@ -15,7 +15,7 @@ function Results({ link }: { link: GuardianLink }) {
     <>
       <PageHeader
         title={link.student.name}
-        description={`${link.student.userCode} · results your child’s teachers have released.`}
+        description={`${link.student.userCode}. Results your child’s teachers have released.`}
         crumbs={[{ label: 'Dashboard', href: '/parent' }, { label: link.student.name }]}
       />
       <QueryBoundary query={query}>

@@ -274,7 +274,7 @@ export function UsersPage() {
                         <Td>
                           <p className="font-medium">{account.name}</p>
                           <p className="text-xs text-slate-500">
-                            {account.userCode} · {account.email}
+                            {account.userCode}, {account.email}
                           </p>
                         </Td>
                         <Td>

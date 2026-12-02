@@ -32,7 +32,7 @@ export function Modal({ open, title, onClose, children, footer, wide }: ModalPro
         if (event.target === ref.current) onClose();
       }}
       className={cn(
-        'm-auto w-[calc(100%-2rem)] overflow-hidden rounded-2xl p-0 shadow-2xl max-sm:mb-0 max-sm:mt-auto max-sm:w-full max-sm:max-w-full max-sm:rounded-b-none',
+        'm-auto w-[calc(100%-2rem)] overflow-hidden rounded-lg p-0 shadow-lift max-sm:mb-0 max-sm:mt-auto max-sm:w-full max-sm:max-w-full max-sm:rounded-b-none',
         wide ? 'max-w-2xl' : 'max-w-md',
       )}
       aria-label={title}

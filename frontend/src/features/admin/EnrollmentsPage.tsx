@@ -126,7 +126,7 @@ export function EnrollmentsPage() {
           <option value="">Choose a class…</option>
           {(classes.data?.items ?? []).map((item) => (
             <option key={item.id} value={item.id}>
-              {item.campus.name} · {item.name} ({item.code})
+              {item.campus.name}, {item.name} ({item.code})
             </option>
           ))}
         </FilterSelect>

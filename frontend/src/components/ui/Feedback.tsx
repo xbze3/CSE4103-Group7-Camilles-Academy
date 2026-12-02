@@ -14,7 +14,7 @@ const ALERT_STYLES: Record<Tone, { box: string; icon: LucideIcon; iconColor: str
 export function Alert({ tone = 'info', title, children, className }: { tone?: Tone; title?: string; children?: ReactNode; className?: string }) {
   const { box, icon: Icon, iconColor } = ALERT_STYLES[tone];
   return (
-    <div role={tone === 'error' ? 'alert' : 'status'} className={cn('fade-in flex gap-3 rounded-lg border px-4 py-3 text-sm', box, className)}>
+    <div role={tone === 'error' ? 'alert' : 'status'} className={cn('flex gap-3 rounded-md border px-4 py-3 text-sm', box, className)}>
       <Icon className={cn('mt-0.5 size-4 shrink-0', iconColor)} aria-hidden />
       <div className="min-w-0 flex-1">
         {title && <p className="font-medium">{title}</p>}
@@ -49,12 +49,10 @@ export function LoadingBlock({ label = 'Loading…' }: { label?: string }) {
 
 export function EmptyState({ title, children, action, icon: Icon = Inbox }: { title: string; children?: ReactNode; action?: ReactNode; icon?: LucideIcon }) {
   return (
-    <div className="fade-in rounded-xl border border-dashed border-slate-300 bg-white/70 px-6 py-10 text-center">
-      <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">
-        <Icon className="size-6" aria-hidden />
-      </span>
-      <p className="mt-3 font-semibold text-slate-800">{title}</p>
-      {children && <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">{children}</p>}
+    <div className="rounded-lg border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
+      <Icon className="mx-auto size-7 text-slate-400" aria-hidden />
+      <p className="mt-3 font-bold text-ink">{title}</p>
+      {children && <p className="mx-auto mt-1 max-w-md text-sm text-slate-600">{children}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
@@ -71,5 +69,5 @@ const BADGE_STYLES: Record<BadgeTone, string> = {
 };
 
 export function Badge({ tone = 'gray', children, className }: { tone?: BadgeTone; children: ReactNode; className?: string }) {
-  return <span className={cn('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset', BADGE_STYLES[tone], className)}>{children}</span>;
+  return <span className={cn('inline-flex items-center rounded px-2 py-0.5 text-xs font-bold ring-1 ring-inset', BADGE_STYLES[tone], className)}>{children}</span>;
 }

@@ -60,7 +60,7 @@ export function GradeDialog({ assignment, submission, onClose }: { assignment: A
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-slate-50 px-3 py-2 text-sm">
           <span>
             {submission.fileName}
-            {submission.version > 1 && ` · version ${submission.version}`}
+            {submission.version > 1 && ` (version ${submission.version})`}
           </span>
           <Button variant="secondary" size="sm" onClick={() => downloadSubmission(submission)}>
             Download

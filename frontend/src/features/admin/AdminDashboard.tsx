@@ -24,15 +24,20 @@ function CampusCard({ campus }: { campus: Campus }) {
     <Card className="p-4">
       <h3 className="font-semibold text-slate-900">{campus.name}</h3>
       <p className="text-xs text-slate-500">{campus.code}</p>
-      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm text-slate-700">
-        <dt className="text-slate-500">Students</dt>
-        <dd>{campus.counts.students}</dd>
-        <dt className="text-slate-500">Teachers</dt>
-        <dd>{campus.counts.teachers}</dd>
-        <dt className="text-slate-500">Parents</dt>
-        <dd>{campus.counts.parents}</dd>
-        <dt className="text-slate-500">Active classes</dt>
-        <dd>{campus.counts.activeClasses}</dd>
+      <dl className="mt-3 text-sm">
+        {(
+          [
+            ['Students', campus.counts.students],
+            ['Teachers', campus.counts.teachers],
+            ['Parents', campus.counts.parents],
+            ['Active classes', campus.counts.activeClasses],
+          ] as const
+        ).map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-3 border-t border-rule py-1.5">
+            <dt className="text-slate-600">{label}</dt>
+            <dd className="font-bold tabular-nums text-ink">{value}</dd>
+          </div>
+        ))}
       </dl>
     </Card>
   );
@@ -78,10 +83,10 @@ export function AdminDashboard() {
           <QueryBoundary query={activity}>
             {(data) => (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <StatCard label="Successful sign-ins" value={data.signIns.succeeded} hint={`${data.signIns.distinctUsers} different users`} />
+                <StatCard label="Successful sign-ins" value={data.signIns.succeeded} hint={plural(data.signIns.distinctUsers, 'different user')} />
                 <StatCard label="Failed sign-ins" value={data.signIns.failed} />
                 <StatCard label="Access denied" value={data.accessDenied} />
-                <StatCard label="Signed in right now" value={data.activeUsers} hint={`${data.activeSessions} sessions`} />
+                <StatCard label="Signed in right now" value={data.activeUsers} hint={plural(data.activeSessions, 'session')} />
               </div>
             )}
           </QueryBoundary>
@@ -116,4 +121,8 @@ export function AdminDashboard() {
       </div>
     </>
   );
+}
+
+function plural(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }

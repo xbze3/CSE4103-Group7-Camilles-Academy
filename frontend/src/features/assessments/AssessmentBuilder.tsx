@@ -134,7 +134,7 @@ export function AssessmentBuilder({ classId, assessment }: { classId: number; as
           <StatusBadge status={assessment.status} />
           <AvailabilityBadge availability={assessment.availability} />
           <span className="text-sm text-slate-500">
-            {assessment.questionCount} questions · {assessment.totalMarks} marks
+            {assessment.questionCount} questions, {assessment.totalMarks} marks
           </span>
         </div>
       )}

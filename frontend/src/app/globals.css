@@ -1,33 +1,51 @@
 @import 'tailwindcss';
 
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --color-brand-50: #eff6ff;
-  --color-brand-100: #dbeafe;
-  --color-brand-200: #bfdbfe;
-  --color-brand-400: #60a5fa;
-  --color-brand-500: #3b82f6;
-  --color-brand-600: #2563eb;
-  --color-brand-700: #1d4ed8;
-  --color-brand-800: #1e40af;
-  --color-brand-900: #1e3a8a;
-  --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px 0 rgb(15 23 42 / 0.06);
-  --shadow-lift: 0 10px 28px -8px rgb(30 64 175 / 0.28), 0 2px 6px -2px rgb(15 23 42 / 0.1);
+  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
+
+  /* School green: buttons, links and the current page. */
+  --color-brand-50: #eef5f2;
+  --color-brand-100: #d7e9e1;
+  --color-brand-200: #afd1c3;
+  --color-brand-400: #4f9479;
+  --color-brand-500: #2f7a5f;
+  --color-brand-600: #23664f;
+  --color-brand-700: #1c5442;
+  --color-brand-800: #164336;
+  --color-brand-900: #0f3028;
+
+  /* Paper and ink. */
+  --color-paper: #f4f6f8;
+  --color-ink: #1b2433;
+  --color-rule: #d8dee6;
+  /* Marker yellow: used sparingly, for the one thing that needs a glance. */
+  --color-marker: #f2c14e;
+
+  --shadow-card: 0 1px 0 0 rgb(27 36 51 / 0.04);
+  --shadow-lift: 0 12px 32px -12px rgb(27 36 51 / 0.28);
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.75rem;
 }
 
 html {
   color-scheme: light;
-  scroll-behavior: smooth;
 }
 
 body {
-  background: #f3f6fb;
-  color: #0f172a;
+  background: var(--color-paper);
+  color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
 }
 
+/* Marks, times and counts line up in columns. */
+.tabular-nums,
+table {
+  font-variant-numeric: tabular-nums;
+}
+
 ::selection {
-  background: var(--color-brand-200);
+  background: var(--color-marker);
+  color: var(--color-ink);
 }
 
 :focus-visible {
@@ -35,7 +53,7 @@ body {
   outline-offset: 2px;
 }
 
-/* Gentle motion: pages fade in, dialogs pop, toasts slide, loading placeholders shimmer. */
+/* Motion only where it answers an action: dialogs open, toasts arrive, the menu slides in. */
 @keyframes fade-in {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
@@ -52,15 +70,16 @@ body {
   100% { transform: translateX(100%); }
 }
 
-.fade-in { animation: fade-in 0.22s ease-out both; }
+/* Kept as a no-op so older markup stays valid; pages no longer animate in. */
+.fade-in { animation: none; }
 .pop-in { animation: pop-in 0.16s ease-out both; }
 .slide-in-right { animation: slide-in-right 0.22s ease-out both; }
 
 .skeleton {
   position: relative;
   overflow: hidden;
-  background: #e2e8f0;
-  border-radius: 0.375rem;
+  background: #e3e8ee;
+  border-radius: 0.25rem;
 }
 .skeleton::after {
   content: '';
@@ -73,21 +92,6 @@ body {
 
 dialog[open] { animation: pop-in 0.16s ease-out both; }
 dialog::backdrop { background: rgb(15 23 42 / 0.5); backdrop-filter: blur(2px); }
-
-/* Subtle dotted pattern used on course banners. */
-.banner-pattern {
-  position: relative;
-  isolation: isolate;
-}
-.banner-pattern::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image: radial-gradient(rgb(255 255 255 / 0.18) 1.2px, transparent 1.2px);
-  background-size: 16px 16px;
-}
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {

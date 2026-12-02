@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { BookOpen, CalendarClock, ClipboardList, FileText, FolderOpen, GraduationCap, Plus, Sparkles } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import { QueryBoundary } from '@/components/QueryBoundary';
 import { Badge, EmptyState, LoadingBlock, Skeleton } from '@/components/ui/Feedback';
 import { Card, CardHeader } from '@/components/ui/Layout';
@@ -17,28 +17,29 @@ import type { ClassSummary } from '@/lib/api/types';
 import { useMyClasses } from './api';
 import { ClassCard } from './ClassCard';
 
-function Hero({ name, subtitle, stats }: { name: string; subtitle: string; stats: { label: string; value: number | string }[] }) {
+/** The day and the few numbers that matter, ruled like a line in a report book. */
+function DayHeader({ name, stats }: { name: string; stats: { label: string; value: number | string }[] }) {
+  const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   return (
-    <section className="banner-pattern relative mb-6 overflow-hidden rounded-2xl bg-linear-to-br from-brand-600 via-brand-700 to-brand-900 p-6 text-white shadow-card sm:p-8">
-      <GraduationCap className="absolute -right-6 -top-6 size-44 rotate-12 text-white/10" aria-hidden />
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Welcome back, {name}</h1>
-      <p className="mt-1 max-w-xl text-blue-100">{subtitle}</p>
-      <div className="mt-5 flex flex-wrap gap-3">
+    <header className="mb-8">
+      <p className="text-sm text-slate-600">{today}</p>
+      <h1 className="mt-1 text-3xl font-bold tracking-tight text-ink">Hello, {name}</h1>
+      <dl className="mt-5 flex flex-wrap border-y border-rule">
         {stats.map((stat) => (
-          <div key={stat.label} className="min-w-24 rounded-xl bg-white/15 px-4 py-2.5 ring-1 ring-white/25 backdrop-blur-sm">
-            <p className="text-2xl font-semibold leading-none">{stat.value}</p>
-            <p className="mt-1 text-xs text-blue-100">{stat.label}</p>
+          <div key={stat.label} className="flex items-baseline gap-2 py-3 pr-6 sm:border-r sm:border-rule sm:px-6 sm:first:pl-0 sm:last:border-r-0">
+            <dd className="text-2xl font-bold tabular-nums text-ink">{stat.value}</dd>
+            <dt className="text-sm text-slate-600">{stat.label}</dt>
           </div>
         ))}
-      </div>
-    </section>
+      </dl>
+    </header>
   );
 }
 
 function SectionTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
     <div className="mb-3 flex items-center justify-between">
-      <h2 className="text-lg font-semibold text-slate-900">{children}</h2>
+      <h2 className="text-lg font-bold text-ink">{children}</h2>
       {action}
     </div>
   );
@@ -100,32 +101,34 @@ function Timeline({ classes }: { classes: ClassSummary[] }) {
 
   return (
     <Card>
-      <CardHeader title="Timeline" icon={CalendarClock} action={demo ? <Badge tone="amber">Demo data</Badge> : undefined} />
+      <CardHeader title="Coming up" action={demo ? <Badge tone="amber">Demo data</Badge> : undefined} />
       {loading ? (
         <div className="space-y-3 p-4">
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />
         </div>
       ) : next.length === 0 ? (
-        <p className="p-5 text-sm text-slate-500">Nothing is due soon. Enjoy the quiet.</p>
+        <p className="p-5 text-sm text-slate-600">Nothing is due. New tests and assignments appear here when your teachers publish them.</p>
       ) : (
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-rule">
           {next.map((event) => {
-            const soon = new Date(event.at).getTime() - now.getTime() < 24 * 3_600_000;
-            const Icon = event.kind === 'test' ? ClipboardList : FileText;
+            const at = new Date(event.at);
+            const soon = at.getTime() - now.getTime() < 24 * 3_600_000;
             return (
               <li key={event.key}>
-                <Link href={event.href} className="group flex items-start gap-3 px-4 py-3 transition-colors hover:bg-brand-50/60">
-                  <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700 transition-colors group-hover:bg-brand-100">
-                    <Icon className="size-4" aria-hidden />
+                <Link href={event.href} className="group flex items-stretch gap-4 px-4 py-3 transition-colors hover:bg-slate-50">
+                  <span className="w-11 shrink-0 border-r border-rule pr-3 text-center leading-tight" title={formatDateTime(event.at)}>
+                    <span className="block text-xs text-slate-600">{at.toLocaleDateString('en-GB', { weekday: 'short' })}</span>
+                    <span className="block text-xl font-bold tabular-nums text-ink">{at.getDate()}</span>
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-slate-900 group-hover:text-brand-700">{event.title}</span>
-                    <span className="block truncate text-xs text-slate-500">{event.course}</span>
-                  </span>
-                  <span className="shrink-0 text-right" title={formatDateTime(event.at)}>
-                    <span className={cn('block text-xs font-medium', soon ? 'text-amber-700' : 'text-slate-600')}>{event.verb}</span>
-                    <span className={cn('block text-xs', soon ? 'text-amber-700' : 'text-slate-500')}>{relativeTime(event.at, now)}</span>
+                    <span className="block truncate font-medium text-ink decoration-2 underline-offset-2 group-hover:underline">{event.title}</span>
+                    <span className="block truncate text-sm text-slate-600">
+                      {event.kind === 'test' ? 'Test' : 'Assignment'}, {event.course}
+                    </span>
+                    <span className={cn('mt-0.5 inline-block text-sm', soon ? 'rounded-sm bg-marker/40 px-1 font-bold text-ink' : 'text-slate-600')}>
+                      {event.verb} {relativeTime(event.at, now)}
+                    </span>
                   </span>
                 </Link>
               </li>
@@ -133,23 +136,6 @@ function Timeline({ classes }: { classes: ClassSummary[] }) {
           })}
         </ul>
       )}
-    </Card>
-  );
-}
-
-function QuickLinks({ links }: { links: { href: string; label: string; icon: typeof BookOpen }[] }) {
-  return (
-    <Card>
-      <CardHeader title="Quick links" icon={Sparkles} />
-      <ul className="p-2">
-        {links.map(({ href, label, icon: Icon }) => (
-          <li key={href}>
-            <Link href={href} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-brand-50 hover:text-brand-700">
-              <Icon className="size-4 text-slate-500" aria-hidden /> {label}
-            </Link>
-          </li>
-        ))}
-      </ul>
     </Card>
   );
 }
@@ -163,9 +149,8 @@ function TeacherBody({ classes, firstName }: { classes: ClassSummary[]; firstNam
 
   return (
     <>
-      <Hero
+      <DayHeader
         name={firstName}
-        subtitle="Your classes, and the status of your tests."
         stats={[
           { label: 'Classes', value: classes.length },
           { label: 'Students', value: students },
@@ -180,20 +165,20 @@ function TeacherBody({ classes, firstName }: { classes: ClassSummary[]; firstNam
         </section>
         <aside className="space-y-6">
           <Card>
-            <CardHeader title="Recent tests" icon={ClipboardList} />
+            <CardHeader title="Recent tests" />
             {tests.isPending ? (
               <div className="p-4">
                 <Skeleton className="h-10 w-full" />
               </div>
             ) : recent.length === 0 ? (
-              <p className="p-5 text-sm text-slate-500">No tests yet. Open a class and create one.</p>
+              <p className="p-5 text-sm text-slate-600">No tests yet. Open a class and create one.</p>
             ) : (
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-rule">
                 {recent.map((item) => (
                   <li key={item.id}>
-                    <Link href={`/assessments/${item.id}`} className="group flex items-center justify-between gap-2 px-4 py-3 transition-colors hover:bg-brand-50/60">
+                    <Link href={`/assessments/${item.id}`} className="group flex items-center justify-between gap-2 px-4 py-3 transition-colors hover:bg-slate-50">
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-medium text-slate-900 group-hover:text-brand-700">{item.title}</span>
+                        <span className="block truncate font-medium text-ink decoration-2 underline-offset-2 group-hover:underline">{item.title}</span>
                         <span className="block truncate text-xs text-slate-500">{item.class.name}</span>
                       </span>
                       <span className="flex shrink-0 items-center gap-1.5">
@@ -206,13 +191,6 @@ function TeacherBody({ classes, firstName }: { classes: ClassSummary[]; firstNam
               </ul>
             )}
           </Card>
-          <QuickLinks
-            links={[
-              { href: '/classes', label: 'All my classes', icon: BookOpen },
-              { href: '/assessments', label: 'Manage tests', icon: ClipboardList },
-              ...(classes[0] ? [{ href: `/classes/${classes[0].id}/assessments/new`, label: 'Create a new test', icon: Plus }] : []),
-            ]}
-          />
         </aside>
       </div>
     </>
@@ -233,9 +211,8 @@ function StudentBody({ classes, firstName }: { classes: ClassSummary[]; firstNam
   const open = useMyAssessments('open');
   return (
     <>
-      <Hero
+      <DayHeader
         name={firstName}
-        subtitle="Your classes and what is coming up."
         stats={[
           { label: 'Classes', value: classes.length },
           { label: 'Open tests', value: open.isPending ? '…' : (open.data?.length ?? 0) },
@@ -248,14 +225,6 @@ function StudentBody({ classes, firstName }: { classes: ClassSummary[]; firstNam
         </section>
         <aside className="space-y-6">
           <Timeline classes={classes} />
-          <QuickLinks
-            links={[
-              { href: '/classes', label: 'All my classes', icon: BookOpen },
-              { href: '/assessments', label: 'My tests', icon: ClipboardList },
-              { href: '/grades', label: 'My grades', icon: GraduationCap },
-              ...(classes[0] ? [{ href: `/classes/${classes[0].id}?tab=resources`, label: 'Class resources', icon: FolderOpen }] : []),
-            ]}
-          />
         </aside>
       </div>
     </>

@@ -1,6 +1,6 @@
 'use client';
 
-import { BookOpen, CalendarDays, ClipboardList, FileText, FolderOpen, MapPin, UserRound, Users } from 'lucide-react';
+import { ClipboardList, FileText, FolderOpen, Users } from 'lucide-react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { QueryBoundary } from '@/components/QueryBoundary';
 import { Alert, EmptyState } from '@/components/ui/Feedback';
@@ -14,7 +14,7 @@ import { ResourcesTab } from '@/features/resources/ResourcesTab';
 import { formatDate } from '@/lib/format';
 import type { ClassSummary } from '@/lib/api/types';
 import { useClass, useClassStudents } from './api';
-import { courseGradient } from './courseStyle';
+import { subjectColour } from './courseStyle';
 
 type TabId = 'resources' | 'assessments' | 'assignments' | 'students';
 
@@ -55,29 +55,32 @@ function StudentsTab({ classId }: { classId: number }) {
 }
 
 function CourseHeader({ item, role }: { item: ClassSummary; role: 'teacher' | 'student' }) {
+  const colour = subjectColour(item.subject);
+  const details: [string, string][] = [
+    ['Teacher', item.teacher.name],
+    ['Campus', item.campus.name],
+    ['Term', item.academicPeriod],
+  ];
+  if (role === 'teacher' && item.activeEnrollments !== undefined) details.push(['Students', String(item.activeEnrollments)]);
   return (
-    <header className="mb-5">
+    <header className="mb-6">
       <Breadcrumbs items={[{ label: 'Dashboard', href: `/${role}` }, { label: 'My Classes', href: '/classes' }, { label: item.name }]} />
-      <div className={`banner-pattern relative overflow-hidden rounded-2xl bg-linear-to-br p-6 text-white shadow-card sm:p-8 ${courseGradient(item.id)}`}>
-        <BookOpen className="absolute -right-4 -top-4 size-40 rotate-12 text-white/10" aria-hidden />
-        <span className="inline-block rounded-md bg-white/20 px-2.5 py-0.5 text-xs font-semibold tracking-wide ring-1 ring-white/30">{item.code}</span>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{item.name}</h1>
-        <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-blue-50">
-          <li className="flex items-center gap-2">
-            <UserRound className="size-4" aria-hidden /> Teacher: {item.teacher.name}
-          </li>
-          <li className="flex items-center gap-2">
-            <MapPin className="size-4" aria-hidden /> {item.campus.name} campus
-          </li>
-          <li className="flex items-center gap-2">
-            <CalendarDays className="size-4" aria-hidden /> {item.academicPeriod}
-          </li>
-          {role === 'teacher' && item.activeEnrollments !== undefined && (
-            <li className="flex items-center gap-2">
-              <Users className="size-4" aria-hidden /> {item.activeEnrollments} students
-            </li>
-          )}
-        </ul>
+      <div className="flex overflow-hidden rounded-lg border border-rule bg-white">
+        <span aria-hidden className="w-4 shrink-0 sm:w-5" style={{ backgroundColor: colour }} />
+        <div className="min-w-0 flex-1 px-5 pt-5 sm:px-7 sm:pt-6">
+          <p className="font-bold" style={{ color: colour }}>
+            {item.code}
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">{item.name}</h1>
+          <dl className="mt-4 grid border-t border-rule text-sm sm:grid-cols-4 sm:divide-x sm:divide-rule">
+            {details.map(([label, value]) => (
+              <div key={label} className="flex gap-3 border-b border-rule py-2 sm:block sm:border-b-0 sm:px-4 sm:py-3 sm:first:pl-0">
+                <dt className="w-20 shrink-0 text-slate-500 sm:w-auto">{label}</dt>
+                <dd className="truncate font-medium text-ink">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </div>
     </header>
   );
@@ -106,7 +109,7 @@ function ClassBody({ item, role }: { item: ClassSummary; role: 'teacher' | 'stud
         </Alert>
       )}
       <Tabs items={tabs} active={active} onChange={(id) => router.replace(`/classes/${item.id}?tab=${id}`)} />
-      <div key={active} className="fade-in">
+      <div key={active}>
         {active === 'resources' && <ResourcesTab classId={item.id} role={role} archived={item.status === 'archived'} />}
         {active === 'assessments' &&
           (role === 'teacher' ? <TeacherAssessmentTable classId={item.id} showCreate={item.status === 'active'} /> : <StudentAssessmentList classId={item.id} />)}

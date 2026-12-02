@@ -18,7 +18,7 @@ function TeacherAssessments() {
           <div className="space-y-6">
             {classes.map((item) => (
               <Card key={item.id}>
-                <CardHeader title={item.name} description={`${item.code} · ${item.academicPeriod}`} />
+                <CardHeader title={item.name} description={`${item.code}, ${item.academicPeriod}`} />
                 <div className="p-5">
                   <TeacherAssessmentTable classId={item.id} />
                 </div>

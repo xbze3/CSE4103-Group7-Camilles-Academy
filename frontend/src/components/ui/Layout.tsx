@@ -1,25 +1,19 @@
 import Link from 'next/link';
-import { ArrowUpRight, ChevronRight, type LucideIcon } from 'lucide-react';
+import { ChevronRight, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cn('rounded-xl border border-slate-200 bg-white shadow-card', className)}>{children}</section>;
+  return <section className={cn('rounded-lg border border-rule bg-white', className)}>{children}</section>;
 }
 
-export function CardHeader({ title, action, description, icon: Icon }: { title: string; action?: ReactNode; description?: string; icon?: LucideIcon }) {
+/** `icon` is accepted for older call sites but not drawn: headings carry the meaning on their own. */
+export function CardHeader({ title, action, description }: { title: string; action?: ReactNode; description?: string; icon?: LucideIcon }) {
   return (
-    <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
-      <div className="flex items-center gap-2.5">
-        {Icon && (
-          <span className="flex size-8 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
-            <Icon className="size-4" aria-hidden />
-          </span>
-        )}
-        <div>
-          <h2 className="font-semibold text-slate-900">{title}</h2>
-          {description && <p className="text-sm text-slate-500">{description}</p>}
-        </div>
+    <div className="flex items-start justify-between gap-3 border-b border-rule px-5 py-3.5">
+      <div>
+        <h2 className="font-bold text-ink">{title}</h2>
+        {description && <p className="text-sm text-slate-600">{description}</p>}
       </div>
       {action}
     </div>
@@ -61,8 +55,8 @@ export function PageHeader({ title, description, crumbs = [], actions }: { title
       <Breadcrumbs items={crumbs} />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
-          {description && <p className="mt-1 text-sm text-slate-600">{description}</p>}
+          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">{title}</h1>
+          {description && <p className="mt-1 text-slate-600">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
@@ -70,25 +64,13 @@ export function PageHeader({ title, description, crumbs = [], actions }: { title
   );
 }
 
-export function StatCard({ label, value, href, hint, icon: Icon }: { label: string; value: ReactNode; href?: string; hint?: string; icon?: LucideIcon }) {
+/** A number with its label. Linked tiles underline their label on hover, like any other link. */
+export function StatCard({ label, value, href, hint }: { label: string; value: ReactNode; href?: string; hint?: string; icon?: LucideIcon }) {
   const body = (
-    <div
-      className={cn(
-        'group relative h-full rounded-xl border border-slate-200 bg-white p-4 shadow-card transition-all duration-200',
-        href && 'hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lift',
-      )}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-sm text-slate-500">{label}</p>
-        {Icon && (
-          <span className="flex size-8 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
-            <Icon className="size-4" aria-hidden />
-          </span>
-        )}
-      </div>
-      <p className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">{value}</p>
+    <div className={cn('group h-full rounded-lg border border-rule bg-white px-4 py-3 transition-colors', href && 'hover:border-slate-400')}>
+      <p className="text-3xl font-bold tabular-nums tracking-tight text-ink">{value}</p>
+      <p className={cn('mt-0.5 text-sm text-slate-700', href && 'decoration-2 underline-offset-2 group-hover:underline')}>{label}</p>
       {hint && <p className="mt-0.5 text-xs text-slate-500">{hint}</p>}
-      {href && <ArrowUpRight className="absolute bottom-3 right-3 size-4 text-slate-300 transition-colors group-hover:text-brand-600" aria-hidden />}
     </div>
   );
   return href ? (

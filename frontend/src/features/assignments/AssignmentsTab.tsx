@@ -28,7 +28,7 @@ function TeacherRow({ assignment, classId }: { assignment: Assignment; classId: 
         <div className="min-w-0 flex-1">
           <p className="font-medium text-brand-700 group-hover:underline">{assignment.title}</p>
           <p className="text-xs text-slate-500">
-            Due {formatDateTime(assignment.dueAt)} · {assignment.maxMarks} marks · {assignment.allowLate ? 'late work accepted' : 'no late work'} ·{' '}
+            Due {formatDateTime(assignment.dueAt)}, {assignment.maxMarks} marks, {assignment.allowLate ? 'late work accepted' : 'no late work'},{' '}
             {assignment.allowResubmission ? 'resubmission allowed' : 'no resubmission'}
           </p>
         </div>
@@ -58,12 +58,12 @@ function StudentCard({ assignment, actor }: { assignment: Assignment; actor: { i
   const check = canSubmit(assignment, submission, now);
 
   return (
-    <Card className={cn('border-l-4 p-4 transition-shadow hover:shadow-lift', ACCENT[status])}>
+    <Card className={cn('border-l-4 p-4', ACCENT[status])}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-semibold text-slate-900">{assignment.title}</h3>
           <p className="text-sm text-slate-500">
-            Due {formatDateTime(assignment.dueAt)} ({relativeTime(assignment.dueAt, now)}) · {assignment.maxMarks} marks
+            Due {formatDateTime(assignment.dueAt)} ({relativeTime(assignment.dueAt, now)}), {assignment.maxMarks} marks
           </p>
         </div>
         <SubmissionStatusBadge status={status} />

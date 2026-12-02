@@ -82,12 +82,12 @@ export function TeacherAssessmentTable({ classId, showCreate = true }: { classId
 
 export function StudentAssessmentCard({ item }: { item: AssessmentSummary }) {
   return (
-    <Card className="p-4 transition-shadow hover:shadow-lift">
+    <Card className="p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-semibold text-slate-900">{item.title}</h3>
           <p className="text-sm text-slate-500">
-            {item.class.name} · {item.class.code}
+            {item.class.name} ({item.class.code})
           </p>
         </div>
         <AvailabilityBadge availability={item.availability} />
@@ -112,7 +112,7 @@ export function StudentAssessmentCard({ item }: { item: AssessmentSummary }) {
         </div>
       </dl>
       <p className="mt-2 text-xs text-slate-500">
-        {item.questionCount} questions · {item.totalMarks} marks
+        {item.questionCount} questions, {item.totalMarks} marks
       </p>
       <StartTest item={item} />
     </Card>

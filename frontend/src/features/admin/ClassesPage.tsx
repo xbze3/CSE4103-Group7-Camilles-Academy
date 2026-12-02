@@ -204,7 +204,7 @@ export function ClassesPage() {
                       <Td>
                         <p className="font-medium">{item.name}</p>
                         <p className="text-xs text-slate-500">
-                          {item.code} · {item.subject}
+                          {item.code}, {item.subject}
                         </p>
                       </Td>
                       <Td>{item.campus.name}</Td>

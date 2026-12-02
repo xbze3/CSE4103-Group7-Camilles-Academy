@@ -36,7 +36,7 @@ export function DemoNotice({ area }: { area: DemoArea }) {
       {backendNowAnswers && <p className="mt-1 font-medium">The backend now answers some of these endpoints. Check the backend again to switch to real data.</p>}
       {reports.length > 0 && (
         <details open className="mt-2">
-          <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide">What the backend answered</summary>
+          <summary className="cursor-pointer text-sm font-bold">What the backend answered</summary>
           <ul className="mt-1 space-y-1.5">
             {reports.map((report) => (
               <li key={report.endpoint} className="rounded bg-white/60 px-2 py-1 font-mono text-xs leading-snug">

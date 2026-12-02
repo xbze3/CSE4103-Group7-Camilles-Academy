@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ChevronDown, GraduationCap, KeyRound, LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import { ChevronDown, KeyRound, LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { navFor } from '@/features/auth/nav';
@@ -87,9 +87,7 @@ function UserMenu({ user, onLogout, signingOut }: { user: User; onLogout: () => 
         <span className="flex size-8 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white shadow-sm">{initials(user.name)}</span>
         <span className="hidden text-left leading-tight sm:block">
           <span className="block text-sm font-medium text-slate-900">{user.name}</span>
-          <span className="block text-xs text-slate-500">
-            {ROLE_LABEL[user.role]} · {user.userCode}
-          </span>
+          <span className="block text-xs text-slate-600">{ROLE_LABEL[user.role]}</span>
         </span>
         <ChevronDown className={cn('size-4 text-slate-500 transition-transform', open && 'rotate-180')} aria-hidden />
       </button>
@@ -98,8 +96,8 @@ function UserMenu({ user, onLogout, signingOut }: { user: User; onLogout: () => 
           <div className="border-b border-slate-100 bg-slate-50 px-4 py-3">
             <p className="font-medium text-slate-900">{user.name}</p>
             <p className="truncate text-xs text-slate-500">{user.email}</p>
-            <p className="mt-1 text-xs text-slate-500">
-              {ROLE_LABEL[user.role]} · {user.userCode}
+            <p className="mt-1 text-xs text-slate-600">
+              {ROLE_LABEL[user.role]}, {user.userCode}
             </p>
           </div>
           <div className="p-1.5">
@@ -140,7 +138,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const nav = (compact: boolean) => (
     <nav aria-label="Main" className="space-y-1 p-3">
-      {!compact && <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Navigation</p>}
       {items.map((item) => {
         const Icon = item.icon;
         const active = isActive(pathname, item.href, hrefs);
@@ -152,9 +149,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             aria-current={active ? 'page' : undefined}
             onClick={() => setMenuOpen(false)}
             className={cn(
-              'relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
+              'relative flex items-center gap-3 rounded-md px-3 py-2.5 transition-colors',
               compact && 'justify-center px-0',
-              active ? 'bg-brand-50 text-brand-800' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+              active ? 'bg-brand-50 font-bold text-brand-800' : 'text-slate-700 hover:bg-slate-100 hover:text-ink',
               active && 'before:absolute before:inset-y-1.5 before:-left-3 before:w-1 before:rounded-r before:bg-brand-600',
             )}
           >
@@ -168,7 +165,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-1.5 border-b border-slate-200 bg-white/95 px-3 shadow-sm backdrop-blur sm:px-4">
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-1.5 border-b border-rule bg-white px-3 sm:px-4">
         <button
           type="button"
           className="rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-100 md:hidden"
@@ -187,11 +184,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           {collapsed ? <PanelLeftOpen className="size-5" /> : <PanelLeftClose className="size-5" />}
         </button>
-        <Link href={`/${user.role}`} className="flex items-center gap-2 rounded-lg px-1.5 py-1 font-semibold text-brand-800 transition-colors hover:bg-brand-50">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-brand-600 text-white shadow-sm">
-            <GraduationCap className="size-5" aria-hidden />
-          </span>
-          <span className="hidden sm:inline">Camille&apos;s Academy</span>
+        <Link href={`/${user.role}`} className="rounded-md px-2 py-1 text-lg font-bold tracking-tight text-ink transition-colors hover:bg-slate-100">
+          Camille&apos;s Academy
         </Link>
         <div className="ml-auto">
           <UserMenu
@@ -208,7 +202,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex">
         <aside
           className={cn(
-            'sticky top-14 hidden h-[calc(100vh-3.5rem)] shrink-0 overflow-y-auto overflow-x-hidden border-r border-slate-200 bg-white transition-[width] duration-200 md:block',
+            'sticky top-14 hidden h-[calc(100vh-3.5rem)] shrink-0 overflow-y-auto overflow-x-hidden border-r border-rule bg-white transition-[width] duration-200 md:block',
             collapsed ? 'w-[4.5rem]' : 'w-64',
           )}
         >
@@ -221,7 +215,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
         <main id="main" className="min-w-0 flex-1 px-4 py-6 md:px-8">
-          <div key={pathname} className="fade-in mx-auto max-w-6xl">
+          <div className="mx-auto max-w-6xl">
             {children}
           </div>
         </main>

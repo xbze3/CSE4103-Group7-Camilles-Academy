@@ -42,7 +42,7 @@ function CampusDetail({ id, onClose }: { id: number; onClose: () => void }) {
               <ul className="space-y-0.5">
                 {query.data.classes.map((item) => (
                   <li key={item.id}>
-                    {item.name} <span className="text-slate-500">· {item.code} · {item.academicPeriod} · {item.teacher.name}</span>{' '}
+                    {item.name} <span className="text-slate-500">({item.code}), {item.academicPeriod}, {item.teacher.name}</span>{' '}
                     {item.status === 'archived' && <Badge tone="gray">Archived</Badge>}
                   </li>
                 ))}

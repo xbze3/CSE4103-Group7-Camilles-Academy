@@ -66,8 +66,8 @@ function ResourceRow({
         </div>
         {resource.description && <p className="text-sm text-slate-600">{resource.description}</p>}
         <p className="text-xs text-slate-500">
-          {resource.kind === 'file' ? `${resource.fileName ?? 'File'}${resource.fileSize ? ` · ${fileSize(resource.fileSize)}` : ''}` : 'Link'}
-          {resource.version > 1 && ` · version ${resource.version}`} · updated {formatDate(resource.updatedAt)}
+          {resource.kind === 'file' ? `${resource.fileName ?? 'File'}${resource.fileSize ? `, ${fileSize(resource.fileSize)}` : ''}` : 'Link'}
+          {resource.version > 1 && `, version ${resource.version}`}, updated {formatDate(resource.updatedAt)}
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-1">
