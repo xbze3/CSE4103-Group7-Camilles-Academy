@@ -44,6 +44,10 @@ export const PERMISSIONS = Object.freeze({
   'attempts:take': { roles: [STUDENT] },
   'attempts:read': { roles: [ADMIN, TEACHER, STUDENT] },
 
+  // Component 4 - resources
+  'resources:read': { roles: [ADMIN, TEACHER, STUDENT] },
+  'resources:manage': { roles: [TEACHER] },
+
   // Component 7 - grading and the gradebook
   'grading:read': { roles: [ADMIN, TEACHER] },
   'grading:manage': { roles: [TEACHER] },

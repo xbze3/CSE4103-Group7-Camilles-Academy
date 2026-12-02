@@ -6,3 +6,5 @@ process.env.LOGIN_RATE_LIMIT ??= '100000';
 // need real database settings from .env or the environment.
 process.env.JWT_SECRET ??= 'test-only-secret-not-used-outside-the-test-suite';
 process.env.DB_USER ??= 'dia';
+// Uploads made by the tests go to a throwaway folder, never the development one.
+process.env.UPLOAD_DIR ??= (await import('node:path')).join((await import('node:os')).tmpdir(), 'dia-lms-test-uploads');

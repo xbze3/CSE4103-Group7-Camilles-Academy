@@ -33,6 +33,8 @@ const TABLES = [
   'sessions',
   'settings',
   'activity_events',
+  'resources',
+  'resource_categories',
   'grade_history',
   'grades',
   'responses',

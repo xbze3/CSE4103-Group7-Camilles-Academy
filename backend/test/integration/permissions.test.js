@@ -78,6 +78,14 @@ function matrix() {
     ['GET /api/attempts/:id', [...ADMINS, 'teacher', 'student'], (a) => a.get('/api/attempts/999999')],
     ['PATCH /api/attempts/:id/responses', ['student'], (a) => a.patch('/api/attempts/999999/responses').send({})],
     ['POST /api/attempts/:id/submit', ['student'], (a) => a.post('/api/attempts/999999/submit').send({})],
+    ['GET /api/classes/:classId/resources', [...ADMINS, 'teacher', 'student'], (a) => a.get(`/api/classes/${classes.diamondMath.id}/resources`)],
+    ['POST /api/classes/:classId/resources', ['teacher'], (a) => a.post(`/api/classes/${classes.diamondMath.id}/resources`).send({})],
+    ['PATCH /api/resources/:id', ['teacher'], (a) => a.patch('/api/resources/999999').send({})],
+    ['DELETE /api/resources/:id', ['teacher'], (a) => a.delete('/api/resources/999999')],
+    ['PUT /api/resources/:id/file', ['teacher'], (a) => a.put('/api/resources/999999/file')],
+    ['GET /api/resources/:id/download', [...ADMINS, 'teacher', 'student'], (a) => a.get('/api/resources/999999/download')],
+    ['GET /api/classes/:classId/categories', [...ADMINS, 'teacher', 'student'], (a) => a.get(`/api/classes/${classes.diamondMath.id}/categories`)],
+    ['POST /api/classes/:classId/categories', ['teacher'], (a) => a.post(`/api/classes/${classes.diamondMath.id}/categories`).send({})],
     ['GET /api/grading/queue', [...ADMINS, 'teacher'], (a) => a.get('/api/grading/queue')],
     ['PUT /api/attempts/:id/marks', ['teacher'], (a) => a.put('/api/attempts/999999/marks').send({})],
     ['POST /api/grades/publish', ['teacher'], (a) => a.post('/api/grades/publish').send({})],
@@ -133,8 +141,8 @@ describe('teammate placeholder endpoints', () => {
     assert.equal(res.body.error.code, 'NOT_IMPLEMENTED');
     assert.match(res.body.error.message, /Morando Edwards/);
 
-    const resources = await agents.student.get(`/api/classes/${world.classes.diamondMath.id}/resources`);
-    assert.equal(resources.status, 501);
-    assert.match(resources.body.error.message, /Clarence Lucius/);
+    const assignments = await agents.student.get(`/api/classes/${world.classes.diamondMath.id}/assignments`);
+    assert.equal(assignments.status, 501);
+    assert.match(assignments.body.error.message, /Clarence Lucius/);
   });
 });

@@ -1,13 +1,22 @@
 /**
- * PLACEHOLDER - owned by Clarence Lucius (resources and assignments; Design Spec
- * components 4 and 6).
- *
- * These routes only reserve the endpoint paths from the Design Specifications so the frontend
- * can integrate against stable URLs. Every handler answers 501 NOT_IMPLEMENTED. Replace them
- * with real controllers; backend/README.md ("Adding a module") lists the building blocks.
+ * Resources (Design Spec component 4) are live. Assignment routes (component 6) are still
+ * placeholders that answer 501 NOT_IMPLEMENTED.
  */
 import { Router } from 'express';
 import { NotImplementedError } from '../../lib/errors.js';
+import { singleFile } from '../../lib/uploads.js';
+import { authorize } from '../../middleware/authorize.js';
+import { requireClassAccess } from '../../middleware/scope.js';
+import { idParam, validate } from '../../middleware/validate.js';
+import * as controller from './resource.controller.js';
+import {
+  categoryBody,
+  classCategoryParams,
+  classIdParam,
+  createResourceBody,
+  listQuery,
+  updateResourceBody,
+} from './resource.schemas.js';
 
 const OWNER = 'Clarence Lucius';
 
@@ -19,17 +28,65 @@ function placeholder(area) {
 
 export const resourceRouter = Router();
 
-// Component 4 - Resource Management
-resourceRouter.get('/classes/:classId/resources', placeholder('Listing resources'));
-resourceRouter.post('/classes/:classId/resources', placeholder('Uploading resources'));
-resourceRouter.patch('/resources/:id', placeholder('Editing resources'));
-resourceRouter.delete('/resources/:id', placeholder('Removing resources'));
-resourceRouter.put('/resources/:id/file', placeholder('Replacing resource files'));
-resourceRouter.get('/resources/:id/download', placeholder('Downloading resources'));
-resourceRouter.get('/classes/:classId/categories', placeholder('Resource categories'));
-resourceRouter.post('/classes/:classId/categories', placeholder('Creating resource categories'));
-resourceRouter.patch('/classes/:classId/categories/:id', placeholder('Renaming resource categories'));
-resourceRouter.delete('/classes/:classId/categories/:id', placeholder('Deleting resource categories'));
+// Component 4 - Resource Management (REQ-37 to REQ-49)
+resourceRouter.get(
+  '/classes/:classId/resources',
+  authorize('resources:read'),
+  validate({ params: classIdParam, query: listQuery }),
+  requireClassAccess('view'),
+  controller.list,
+);
+resourceRouter.post(
+  '/classes/:classId/resources',
+  authorize('resources:manage'),
+  singleFile('file'),
+  validate({ params: classIdParam, body: createResourceBody }),
+  requireClassAccess('teach'),
+  controller.create,
+);
+resourceRouter.patch(
+  '/resources/:id',
+  authorize('resources:manage'),
+  validate({ params: idParam, body: updateResourceBody }),
+  controller.update,
+);
+resourceRouter.delete('/resources/:id', authorize('resources:manage'), validate({ params: idParam }), controller.remove);
+resourceRouter.put(
+  '/resources/:id/file',
+  authorize('resources:manage'),
+  singleFile('file'),
+  validate({ params: idParam }),
+  controller.replaceFile,
+);
+resourceRouter.get('/resources/:id/download', authorize('resources:read'), validate({ params: idParam }), controller.download);
+resourceRouter.get(
+  '/classes/:classId/categories',
+  authorize('resources:read'),
+  validate({ params: classIdParam }),
+  requireClassAccess('view'),
+  controller.listCategories,
+);
+resourceRouter.post(
+  '/classes/:classId/categories',
+  authorize('resources:manage'),
+  validate({ params: classIdParam, body: categoryBody }),
+  requireClassAccess('teach'),
+  controller.createCategory,
+);
+resourceRouter.patch(
+  '/classes/:classId/categories/:id',
+  authorize('resources:manage'),
+  validate({ params: classCategoryParams, body: categoryBody }),
+  requireClassAccess('teach'),
+  controller.renameCategory,
+);
+resourceRouter.delete(
+  '/classes/:classId/categories/:id',
+  authorize('resources:manage'),
+  validate({ params: classCategoryParams }),
+  requireClassAccess('teach'),
+  controller.deleteCategory,
+);
 
 // Component 6 - Assignment Management
 resourceRouter.get('/classes/:classId/assignments', placeholder('Listing assignments'));

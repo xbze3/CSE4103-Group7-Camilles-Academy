@@ -31,6 +31,7 @@ const schema = z.object({
   CORS_ORIGINS: z.string().default('http://localhost:5173,http://localhost:3000'),
   TRUST_PROXY: booleanString.default(false),
   LOGIN_RATE_LIMIT: z.coerce.number().int().positive().default(20),
+  UPLOAD_DIR: z.string().min(1).optional(),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -68,4 +69,6 @@ export const config = Object.freeze({
       .filter(Boolean),
   ),
   trustProxy: env.TRUST_PROXY,
+  // Uploaded resources and submissions. Kept out of git (see .gitignore).
+  uploadDir: path.resolve(backendRoot, env.UPLOAD_DIR ?? 'uploads'),
 });
