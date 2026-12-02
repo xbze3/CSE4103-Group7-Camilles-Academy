@@ -46,13 +46,13 @@ Shared pieces live in `src/components/ui/`, and colours and motion are defined o
 | Administrator | Dashboard, Users, Campuses, Subject Classes, Enrollments, Guardian Links, Audit Logs, Settings |
 | Parent / guardian | Dashboard with linked children and their released results |
 
-Not built (no backend endpoints yet): taking a test, test grading, the gradebook, reports, announcements, notifications and participation tracking.
+Not built yet: academic reports (PDF), announcements and notifications.
 
 ## Demo data for resources and assignments
 
-The backend still answers `501 NOT_IMPLEMENTED` for the resource and assignment endpoints (and for the marks and results endpoints used with assignments).
-Those screens therefore call the real endpoint first.
-When it answers `501` (or `ROUTE_NOT_FOUND`), the screen switches to an in-memory demo that follows the same contract and shows a yellow **Demo data** notice.
+The backend now implements the resource and assignment endpoints, so these screens use real data.
+The fallback stays for working on the frontend against an older backend: the screens call the real endpoint first,
+and when it answers `501` (or `ROUTE_NOT_FOUND`), the screen switches to an in-memory demo that follows the same contract and shows a yellow **Demo data** notice.
 Demo changes are kept only until the page is refreshed.
 The notice also lists **what the backend actually answered** for each endpoint (request, status, error code, message and request id), so you can see why a screen is on demo data, and a **Check the backend again** button to switch to real data after the endpoint is built.
 Read-only endpoints are asked once in the background to fill that list, and each fallback is also logged to the browser console as `[demo data] ...`.
@@ -81,7 +81,7 @@ src/
     parent/             Parent and guardian screens
   lib/
     api/                fetch wrapper (envelopes, errors, auth failures) and API types
-    contracts/          Contracts for endpoints that are not built yet
+    contracts/          The resource and assignment contracts the backend implements
     demo/               In-memory demo versions of those endpoints
     fallback.ts         Switches to the demo on 501
 ```

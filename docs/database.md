@@ -1,7 +1,7 @@
 # Database Design
 
 The platform stores its data in **MySQL 8** (8.0 or 8.4 LTS).
-The schema implements the relational design in Design Specifications section 2.4 for the parts covered so far: campuses, users, cross-campus access, guardian links, subject classes, enrolments, tests and questions, sessions, settings and the audit log.
+The schema implements the relational design in Design Specifications section 2.4: campuses, users, cross-campus access, guardian links, subject classes, enrolments, tests and questions, attempts and answers, exceptions, grades and their history, resources, assignments and submissions, the activity record, sessions, settings and the audit log.
 
 ## Why MySQL
 
@@ -32,6 +32,21 @@ erDiagram
     campuses ||--o{ id_counters : "numbers users for"
     subject_classes ||--o{ tests : has
     tests ||--o{ questions : contains
+    tests ||--o{ attempts : "is sat in"
+    users ||--o{ attempts : "student makes"
+    attempts ||--o{ responses : holds
+    questions ||--o{ responses : "answered in"
+    tests ||--o{ assessment_exceptions : allows
+    attempts ||--o| grades : "is marked in"
+    subject_classes ||--o{ grades : records
+    grades ||--o{ grade_history : "changes kept in"
+    subject_classes ||--o{ resource_categories : has
+    subject_classes ||--o{ resources : has
+    resource_categories ||--o{ resources : groups
+    subject_classes ||--o{ assignments : sets
+    assignments ||--o{ assignment_submissions : receives
+    assignments ||--o{ grades : "is marked in"
+    users ||--o{ activity_events : "student activity"
 ```
 
 ## Tables
@@ -131,6 +146,93 @@ The questions of a test, in `position` order (Design Spec 2.4, Question).
 A change to the questions replaces all rows of the test.
 The application allows this only before the test opens, so no attempt can refer to a removed question.
 
+### `attempts`
+
+One student's attempt at a test (Design Spec 2.4, Attempt).
+
+| Column | Notes |
+| --- | --- |
+| `test_id`, `student_id`, `attempt_number` | Unique together. |
+| `status` | `in_progress` or `submitted`. |
+| `started_at`, `deadline_at` | `deadline_at` is the start plus the time limit, or the closing date if earlier. |
+| `submitted_at`, `submit_reason` | `student`, `time_expired` or `test_closed`. An expired attempt counts as submitted at its deadline. |
+| `question_order` | JSON list of `{ questionId, optionIds? }`: this attempt's question order and option order. |
+| `open_key` | Generated column: at most one attempt in progress per student and test. |
+
+### `responses`
+
+One row per question of an attempt (Design Spec 2.4, Response).
+
+| Column | Notes |
+| --- | --- |
+| `attempt_id`, `question_id` | Unique together. |
+| `answer` | JSON `{ optionId }`, `{ value }` or `{ text }`; NULL when unanswered. |
+| `saved_at` | When the student last saved it. |
+| `marks_awarded`, `auto_marked` | NULL until marked. Multiple choice and true/false are marked on submission. |
+| `feedback`, `marked_by`, `marked_at` | The teacher's comment on the answer. |
+
+### `assessment_exceptions`
+
+A different window or extra attempts for one student on one test (REQ-56).
+`opens_at` and `closes_at` are NULL to keep the test's own dates; `extra_attempts`, `reason` and `granted_by` record the decision. One row per test and student.
+
+### `grades`
+
+One grade per submitted attempt, per student and assignment, or per manual mark (Design Spec 2.4, Grade).
+
+| Column | Notes |
+| --- | --- |
+| `class_id`, `student_id` | |
+| `kind` | `test`, `assignment` or `manual`. |
+| `test_id`, `attempt_id` | Tests. `attempt_id` is unique. |
+| `assignment_id` | Assignments. Unique with `student_id`. |
+| `title` | Manual marks: what the mark is for. |
+| `marks`, `max_marks` | `marks` is NULL while answers still need marking. |
+| `feedback` | |
+| `status` | `needs_marking`, `marked` or `published`. Students and parents see `published` only. |
+| `graded_by`, `graded_at`, `published_by`, `published_at` | |
+
+### `grade_history`
+
+Every change to marks or feedback that already existed (REQ-97): `grade_id`, `question_id` (for a single answer, NULL for the whole grade), old and new marks and feedback, `changed_by` and `created_at`.
+The audit log also gets a `GRADE_CHANGED` entry in the same transaction.
+
+### `resource_categories`
+
+Categories of a class's resources. `(class_id, name)` is unique; the case-insensitive collation makes "Week 1" and "week 1" the same name.
+
+### `resources`
+
+| Column | Notes |
+| --- | --- |
+| `class_id`, `category_id` | `category_id` becomes NULL when its category is deleted. |
+| `kind` | `file` or `link`. |
+| `title`, `description`, `week` | |
+| `url` | Links only; always `http://` or `https://`. |
+| `stored_path`, `file_name`, `file_size`, `mime_type` | Files only. `stored_path` is relative to the upload folder; `file_name` is the original name. |
+| `published`, `version` | `version` goes up when the file is replaced. |
+| `status` | `active` or `removed`. Removing hides a resource; nothing is deleted. |
+
+### `assignments`
+
+`class_id`, `title`, `instructions`, `due_at`, `max_marks`, `allow_late`, `allow_resubmission`, `status` (`draft` or `published`), `created_by` and timestamps.
+
+### `assignment_submissions`
+
+Every upload a student makes for an assignment; a resubmission adds a new `version` (unique with `assignment_id` and `student_id`).
+Also `stored_path`, `file_name`, `file_size`, `mime_type`, `submitted_at` and `late`.
+
+### `activity_events`
+
+Append-only record of student activity (REQ-123, REQ-124, REQ-130): `student_id`, `class_id`, `category` (`platform_usage` or `assessment_participation`), `event_type` (for example `ATTEMPT_STARTED` or `RESOURCE_OPENED`), `record_type`, `record_id` and `created_at`.
+Platform usage is kept apart so that opening a resource is never presented as proof of learning.
+
+### Uploaded files
+
+Files are not stored in the database.
+They live in the upload folder (`UPLOAD_DIR`, default `backend/uploads`, which git ignores) under random names, in `resources/<classId>/` and `submissions/<assignmentId>/`.
+Back the folder up together with the database.
+
 ### `sessions`
 
 Server-side record of each sign-in.
@@ -164,6 +266,8 @@ Indexes on `created_at`, `(actor_id, created_at)`, `(event_type, created_at)`, `
 | Unique user identifiers and emails | Unique indexes on `users.user_code` and `users.email`. |
 | No duplicate active enrolment | Stored generated column `active_key` (1 when active, NULL otherwise) with a unique index on `(student_id, class_id, active_key)`. MySQL has no partial indexes, and NULLs never collide, so any number of withdrawn rows can coexist with one active row. |
 | One active campus grant and one verified guardian link per pair | Same generated-column technique on `campus_access` and `guardian_links`. |
+| One attempt in progress per student and test | Same technique: `open_key` on `attempts`, unique with `(test_id, student_id)`. |
+| One grade per attempt, and per student and assignment | Unique indexes on `grades.attempt_id` and `grades(assignment_id, student_id)`. |
 | Class codes unique per academic period | Unique index on `(code, academic_period)`. |
 | Academy-wide access only for administrators | CHECK constraint on `users`. |
 | History survives deactivation | Foreign keys without cascading deletes; the application never deletes users, classes or enrolments. |
@@ -197,17 +301,9 @@ SET GLOBAL log_bin_trust_function_creators = 1;
 
 Then run `npm run migrate:rollback && npm run migrate`.
 
-## Tables for other components
+## Not built yet
 
-These Design Spec 2.4 tables belong to teammates' components and will be added in their own migrations.
-They should reference the tables above:
-
-| Planned table | Owner | Should reference |
-| --- | --- | --- |
-| `attempts`, `responses` | Morando Edwards | `tests.id`, `questions.id`, `users.id` (student) |
-| `grades` | Morando Edwards | `users.id` (student), `subject_classes.id`; record grade changes with `audit.service.js` |
-| `resource_categories`, `resources` | Clarence Lucius | `subject_classes.id`, `users.id` (teacher) |
-| `assignments`, `assignment_submissions` | Clarence Lucius | `subject_classes.id`, `users.id` (student) |
-| `announcements`, `activity_events` | Not yet assigned | `users.id`, `campuses.id` |
+Announcements and notifications (SRS F17) have no tables yet.
+A future `announcements` table should reference `users.id` (author) and `campuses.id` or `subject_classes.id` (audience).
 
 Conventions: `snake_case` names, `INT UNSIGNED` foreign keys, `DATETIME(3)` timestamps in UTC, a `status` column instead of deleting rows, and the generated-column technique for "only one active row" rules.

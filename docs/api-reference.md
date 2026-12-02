@@ -1,8 +1,8 @@
 # API Reference
 
 This is the REST API for the Camille's Academy E-Learning Management Platform prototype.
-It covers authentication, users, campuses, administration, classes, enrolment and online tests.
-Endpoints that are not implemented yet are listed at the end with their owners.
+It covers authentication, users, campuses, administration, classes, enrolment, online tests and attempts, marking and the gradebook, resources and assignments.
+The only endpoints not implemented yet are the reports, listed at the end.
 
 - Base URL (local): `http://localhost:4000/api`
 - All request and response bodies are JSON.
@@ -71,15 +71,15 @@ Every error has the same shape:
 
 | Status | Codes |
 | --- | --- |
-| 400 | `VALIDATION_ERROR`, `INVALID_JSON`, `INVALID_CAMPUS`, `INVALID_TEACHER`, `INVALID_STUDENTS`, `INVALID_GUARDIAN_LINK`, `INVALID_ACADEMY_WIDE`, `ACCESS_ROLE_MISMATCH` |
+| 400 | `VALIDATION_ERROR`, `INVALID_JSON`, `INVALID_CAMPUS`, `INVALID_TEACHER`, `INVALID_STUDENTS`, `INVALID_GUARDIAN_LINK`, `INVALID_ACADEMY_WIDE`, `ACCESS_ROLE_MISMATCH`, `NOT_PUBLISHABLE`, `INVALID_ANSWER`, `INVALID_EXCEPTION`, `NOT_ENROLLED`, `NOT_PUBLISHED`, `INVALID_MARKS`, `FILE_REQUIRED`, `UNSUPPORTED_FILE`, `EMPTY_FILE`, `INVALID_UPLOAD`, `INVALID_RESOURCE`, `DUPLICATE_CATEGORY` |
 | 401 | `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED` |
 | 403 | `FORBIDDEN`, `PASSWORD_CHANGE_REQUIRED`, `CAMPUS_OUT_OF_SCOPE`, `CANNOT_MODIFY_SELF`, `ORIGIN_NOT_ALLOWED` |
 | 404 | `NOT_FOUND`, `ROUTE_NOT_FOUND` |
-| 409 | `EMAIL_TAKEN`, `CLASS_CODE_TAKEN`, `CLASS_ARCHIVED`, `ALREADY_ENROLLED`, `LINK_EXISTS`, `ACCESS_EXISTS`, `ACCESS_ALREADY_REVOKED`, `PRIMARY_CAMPUS`, `USER_HAS_DEPENDENCIES`, `LAST_ACADEMY_ADMIN`, `PASSWORD_UNCHANGED`, `CONFLICT` |
-| 413 | `PAYLOAD_TOO_LARGE` |
+| 409 | `EMAIL_TAKEN`, `CLASS_CODE_TAKEN`, `CLASS_ARCHIVED`, `ALREADY_ENROLLED`, `LINK_EXISTS`, `ACCESS_EXISTS`, `ACCESS_ALREADY_REVOKED`, `PRIMARY_CAMPUS`, `USER_HAS_DEPENDENCIES`, `LAST_ACADEMY_ADMIN`, `PASSWORD_UNCHANGED`, `CONFLICT`, `ALREADY_PUBLISHED`, `ALREADY_CLOSED`, `ASSESSMENT_OPENED`, `ASSESSMENT_NOT_OPEN`, `ASSESSMENT_CLOSED`, `ATTEMPT_LIMIT_REACHED`, `ATTEMPT_SUBMITTED`, `ATTEMPT_EXPIRED`, `ATTEMPT_IN_PROGRESS`, `GRADE_EXISTS`, `MARK_THE_ANSWERS`, `LATE_NOT_ALLOWED`, `ALREADY_SUBMITTED`, `ALREADY_MARKED`, `HAS_SUBMISSIONS`, `MARKS_ABOVE_MAXIMUM` |
+| 413 | `PAYLOAD_TOO_LARGE`, `FILE_TOO_LARGE` |
 | 429 | `RATE_LIMITED` |
 | 500 | `INTERNAL_ERROR` |
-| 501 | `NOT_IMPLEMENTED` (placeholder endpoints that are not implemented yet) |
+| 501 | `NOT_IMPLEMENTED` (the report endpoints, see the end of this page) |
 
 ### Roles and scope
 
@@ -578,6 +578,7 @@ Students see the published tests of the classes they are actively enrolled in.
     "class": { "id": 3, "code": "DIA-F4-MATH", "name": "Form 4 Mathematics", "campusId": 2 },
     "timeLimitMinutes": 20,
     "attemptLimit": 2,
+    "shuffleQuestions": false,
     "opensAt": "2026-12-01T13:00:00.000Z",
     "closesAt": "2026-12-08T13:00:00.000Z",
     "availability": "open",
@@ -611,6 +612,7 @@ Students see the published tests of the classes they are actively enrolled in.
 - `status` is `draft`, `published` or `closed`.
 - `availability` is `upcoming`, `open` or `closed` for a published or closed test, and `null` for a draft.
 - `timeLimitMinutes` is `null` for an untimed test.
+- `shuffleQuestions` gives each attempt its own order of questions and of multiple-choice options. It can be set when creating or editing a test.
 - `questions` includes the answer keys. Only the single-test responses include it. Lists leave it out.
 
 ### Questions and dates
@@ -723,16 +725,316 @@ Query `availability`: `upcoming`, `open`, `closed` or `all` (default).
 Each item has `id`, `title`, `instructions`, `class`, `timeLimitMinutes`, `attemptLimit`, `opensAt`, `closesAt`, `availability`, `questionCount` and `totalMarks`.
 Items never include questions or answers.
 
+Each item also has `myAttempts`, the student's own standing on the test:
+
+```json
+{
+  "attemptsUsed": 1,
+  "attemptLimit": 2,
+  "opensAt": "2026-12-01T13:00:00.000Z",
+  "closesAt": "2026-12-08T13:00:00.000Z",
+  "inProgressAttemptId": null,
+  "attempts": [{ "id": 4, "attemptNumber": 1, "status": "submitted", "startedAt": "...", "deadlineAt": "...", "submittedAt": "...", "submitReason": "student" }]
+}
+```
+
+`attemptLimit`, `opensAt` and `closesAt` here include any exception the teacher granted this student.
+
+## Attempts
+
+Students taking tests (REQ-56 to REQ-67).
+The server enforces four integrity controls:
+
+| Control | Rule |
+| --- | --- |
+| Testing window | No attempt starts before `opensAt`, after `closesAt` or once the teacher closes the test, unless the student has an exception. |
+| Attempt limit | No more attempts than `attemptLimit` plus any extra attempts granted. Parallel start requests create one attempt. |
+| Time limit | An attempt's `deadlineAt` is the start plus the time limit, or the closing date if that comes first. Answers are refused after it, with 5 seconds' grace for slow connections. |
+| Question shuffling | With `shuffleQuestions`, each attempt has its own fixed order of questions and options. |
+
+An attempt closes itself: when it is read or written after its deadline, it is submitted with the answers saved so far (`submitReason: "time_expired"`).
+Closing a test submits attempts still in progress (`submitReason: "test_closed"`).
+Starting, submitting and running out of time are recorded as assessment participation in `activity_events`.
+
+### Attempt object
+
+```json
+{
+  "data": {
+    "id": 4,
+    "attemptNumber": 1,
+    "status": "in_progress",
+    "startedAt": "2026-12-02T14:01:10.204Z",
+    "deadlineAt": "2026-12-02T14:21:10.204Z",
+    "submittedAt": null,
+    "submitReason": null,
+    "serverNow": "2026-12-02T14:05:33.871Z",
+    "assessment": { "id": 7, "title": "Algebra quiz 1", "instructions": "...", "timeLimitMinutes": 20, "class": { "id": 3, "code": "DIA-F4-MATH", "name": "Form 4 Mathematics" } },
+    "questions": [
+      { "id": 22, "number": 1, "type": "true_false", "prompt": "...", "maxMarks": 1, "answer": true, "savedAt": "..." },
+      { "id": 21, "number": 2, "type": "multiple_choice", "prompt": "...", "maxMarks": 2, "options": [{ "id": 2, "text": "x = 4" }, { "id": 1, "text": "x = 3" }], "answer": null, "savedAt": null }
+    ],
+    "grade": null
+  }
+}
+```
+
+- `questions` are in this attempt's order and never include answer keys while the student is answering.
+- `answer` is an option id (multiple choice), `true`/`false`, or text (short answer); `null` when unanswered.
+- `serverNow` lets the page run its timer on the server's clock.
+- `grade` is `null` before submission. For a student it is `{ "status": "awaiting_release" }` until the teacher releases results; then it holds `marks`, `maxMarks`, `percent` and `feedback`, and each question gains `marking` (marks, comment and the correct answer).
+- Teachers and administrators always see `grade` and `marking`, plus `student` (`id`, `name`, `userCode`).
+
+### `POST /api/assessments/:id/attempts`
+
+Student enrolled in the class.
+Starts a new attempt (`201`), or returns the one already in progress (`200`).
+Answers `409 ASSESSMENT_NOT_OPEN`, `409 ASSESSMENT_CLOSED` or `409 ATTEMPT_LIMIT_REACHED` when a control refuses it.
+
+### `GET /api/attempts/:id`
+
+The student who owns it, the class teacher or a campus administrator.
+
+### `PATCH /api/attempts/:id/responses`
+
+The student who owns it. Saves some or all answers; each call replaces only the answers it names.
+
+```json
+{ "responses": [{ "questionId": 22, "answer": true }, { "questionId": 23, "answer": "Because..." }] }
+```
+
+Answers `400 INVALID_ANSWER` when an answer does not suit its question, `409 ATTEMPT_SUBMITTED` after submission and `409 ATTEMPT_EXPIRED` after the deadline (the attempt is then submitted).
+
+### `POST /api/attempts/:id/submit`
+
+The student who owns it. Body `{ "confirm": true }`. Submitted answers can never change.
+
+### `POST /api/assessments/:id/exceptions`
+
+Class teacher. Gives one enrolled student a different window and/or extra attempts; granting again replaces it.
+
+```json
+{ "studentId": 13, "opensAt": "2026-12-03T08:00:00-04:00", "closesAt": null, "extraAttempts": 1, "reason": "Absent with a medical note." }
+```
+
+At least one of the dates or `extraAttempts` is required. Recorded in the audit log as `ASSESSMENT_EXCEPTION_GRANTED`.
+
+### `GET /api/assessments/:id/results`
+
+Class teacher or campus administrator. Participation for the test (REQ-125 to REQ-128):
+
+```json
+{
+  "data": {
+    "assessmentId": 7,
+    "summary": { "enrolled": 4, "completed": 2, "inProgress": 0, "notAttempted": 2 },
+    "students": [
+      {
+        "student": { "id": 13, "name": "Kezia Franklin", "userCode": "DIA-STU-26-0001" },
+        "participation": "completed",
+        "attempts": [{ "id": 4, "attemptNumber": 1, "status": "submitted", "grade": { "status": "marked", "marks": 4.5, "maxMarks": 5 } }],
+        "exception": null
+      }
+    ]
+  }
+}
+```
+
+## Marking and the gradebook
+
+SRS F12 to F14.
+Multiple-choice and true/false answers are marked when an attempt is submitted; an unanswered question scores zero; an answered short answer waits for the teacher.
+A grade moves from `needs_marking` to `marked` to `published` (released).
+Students and parents only ever see released grades.
+Every change to marks that already existed is kept in `grade_history` and written to the audit log as `GRADE_CHANGED`.
+
+### `GET /api/grading/queue`
+
+Class teachers (their classes) and administrators (their campuses). Attempts with short answers waiting for marks, oldest first, each with `attemptId`, `assessment`, `class`, `student`, `submittedAt` and `pendingAnswers`.
+
+### `PUT /api/attempts/:id/marks`
+
+Class teacher. Marks answers, corrects automatic marks and gives feedback; answers with the attempt as the teacher sees it.
+
+```json
+{ "responses": [{ "questionId": 23, "marks": 1.5, "feedback": "Say what each side equals." }], "feedback": "Good work." }
+```
+
+Marks run from 0 to the question's maximum in steps of 0.5 (`400 INVALID_MARKS`).
+
+### `POST /api/grades/publish`
+
+Class teacher. Releases marked results: `{ "assessmentId": 7 }` for a test, or `{ "classId": 3, "title": "Oral presentation" }` for a column of manual marks.
+Answers `{ "published": 2, "stillNeedMarking": 1 }`; unmarked attempts are not released.
+
+### `GET /api/classes/:classId/gradebook`
+
+Class teacher or campus administrator.
+One column per published test, published assignment and manual mark title; one row per enrolled student.
+For a test the highest marked attempt counts.
+
+```json
+{
+  "data": {
+    "classId": 3,
+    "columns": [{ "key": "test:7", "kind": "test", "assessmentId": 7, "title": "Algebra quiz 1", "maxMarks": 5, "closed": false }],
+    "rows": [
+      {
+        "student": { "id": 13, "name": "Kezia Franklin", "userCode": "DIA-STU-26-0001" },
+        "cells": { "test:7": { "status": "published", "gradeId": 9, "attemptId": 4, "marks": 4.5, "maxMarks": 5, "percent": 90 } },
+        "overall": { "percent": 90, "counted": 1 }
+      }
+    ]
+  }
+}
+```
+
+Cell `status` is `published`, `marked`, `needs_marking`, `not_submitted`, `missing` (the deadline passed with nothing handed in) or `not_recorded` (manual columns). Missing and unmarked work is never counted as zero; `overall` only counts work with marks (REQ-99).
+
+### `POST /api/classes/:classId/grades/manual`
+
+Class teacher. A mark for work done outside the platform, saved unreleased:
+`{ "studentId": 13, "title": "Oral presentation", "maxMarks": 10, "marks": 8, "feedback": null }`.
+A second mark with the same title for the same student answers `409 GRADE_EXISTS`.
+
+### `PATCH /api/grades/:id`
+
+Class teacher. Changes `feedback`, or the `marks` of a manual grade. Test marks are changed answer by answer with `PUT /api/attempts/:id/marks` (`409 MARK_THE_ANSWERS`).
+
+### `GET /api/me/grades`
+
+Student. Released results, newest first: the best released attempt of each test, released assignment marks and released manual marks.
+
+```json
+{ "data": [{ "id": 9, "kind": "test", "title": "Algebra quiz 1", "assessmentId": 7, "attemptId": 4, "assignmentId": null, "class": { "id": 3, "name": "Form 4 Mathematics", "code": "DIA-F4-MATH" }, "marks": 4.5, "maxMarks": 5, "percent": 90, "feedback": "Good work.", "releasedAt": "..." }] }
+```
+
+### `GET /api/students/:studentId/results`
+
+The same list for one student: verified parents of that student, their teachers and campus administrators.
+
+## Resources
+
+Educational resources (Design Spec 3.2.4; REQ-37 to REQ-49).
+The class teacher manages them; enrolled students see published ones.
+
+### Resource object
+
+```json
+{
+  "data": {
+    "id": 1,
+    "classId": 3,
+    "title": "Solving linear equations: notes",
+    "description": "Worked examples from Monday",
+    "kind": "file",
+    "url": null,
+    "fileName": "linear-equations-notes.pdf",
+    "fileSize": 38211,
+    "categoryId": 2,
+    "week": 1,
+    "published": true,
+    "version": 1,
+    "createdAt": "...",
+    "updatedAt": "..."
+  }
+}
+```
+
+### Uploads
+
+- Accepted files: PDF, DOCX, PPTX, JPG and PNG. The extension and the file's first bytes must both match, so a renamed program is refused (`400 UNSUPPORTED_FILE`).
+- The size limit is the `uploadMaxSizeMb` setting (50 MB by default, `413 FILE_TOO_LARGE`).
+- Files are stored under random names in the upload folder (`UPLOAD_DIR`, default `backend/uploads`) and only served through the download endpoints.
+
+### `GET /api/classes/:classId/resources`
+
+Class teacher, campus administrators and enrolled students. Students see published resources only.
+Query: `q` (title, description or file name) and `categoryId`. Ordered by week, then newest first.
+
+### `POST /api/classes/:classId/resources`
+
+Class teacher. `multipart/form-data` with `title`, `kind` (`file` or `link`), optional `description`, `categoryId`, `week` (1 to 52), `published` (`true`/`false`), and either a `file` or a `url` that starts with `http://` or `https://`.
+
+### `PATCH /api/resources/:id`
+
+Class teacher. JSON with any of `title`, `description`, `categoryId` (or `null`), `week`, `published` and `url` (links only).
+
+### `DELETE /api/resources/:id`
+
+Class teacher. Hides the resource from everyone (`204`); the record and file are kept.
+
+### `PUT /api/resources/:id/file`
+
+Class teacher. Replaces the file of a file resource (`multipart` field `file`); `version` goes up by one.
+
+### `GET /api/resources/:id/download`
+
+The class teacher, campus administrators and enrolled students (published files only). Sends the file under its original name. A student's download is recorded as platform usage, never as proof of learning (REQ-130).
+
+### Categories
+
+| Endpoint | Who | Notes |
+| --- | --- | --- |
+| `GET /api/classes/:classId/categories` | Teacher, administrators, enrolled students | By name |
+| `POST /api/classes/:classId/categories` | Class teacher | `{ "name" }`; names are unique per class regardless of case (`400 DUPLICATE_CATEGORY`) |
+| `PATCH /api/classes/:classId/categories/:id` | Class teacher | `{ "name" }` |
+| `DELETE /api/classes/:classId/categories/:id` | Class teacher | `204`; its resources become uncategorised |
+
+## Assignments
+
+Assignments and submissions (Design Spec 3.2.6; REQ-68 to REQ-76).
+Paths and shapes match the frontend contract in `frontend/src/lib/contracts/assignments.ts`.
+
+### Assignment object
+
+```json
+{
+  "data": {
+    "id": 1,
+    "classId": 3,
+    "title": "Problem set 1",
+    "instructions": "Answer questions 1 to 10 on page 42.",
+    "dueAt": "2026-12-05T19:48:00.000Z",
+    "maxMarks": 20,
+    "allowLate": true,
+    "allowResubmission": true,
+    "status": "published",
+    "createdAt": "..."
+  }
+}
+```
+
+### Submission object
+
+```json
+{ "id": 1, "assignmentId": 1, "studentId": 13, "studentName": "Kezia Franklin", "fileName": "problem-set-1.pdf", "fileSize": 52100, "submittedAt": "...", "late": false, "version": 1, "marks": 17, "feedback": "Show your working.", "released": true }
+```
+
+Students see `marks` and `feedback` only once released. Statuses (submitted, late, missing) are worked out from `dueAt` and `submittedAt` when shown.
+
+### Endpoints
+
+| Endpoint | Who | Notes |
+| --- | --- | --- |
+| `GET /api/classes/:classId/assignments` | Teacher, administrators, enrolled students | Students see published ones only |
+| `POST /api/classes/:classId/assignments` | Class teacher | JSON: `title`, `instructions`, `dueAt`, `maxMarks`, `allowLate`, `allowResubmission`, `status` (`draft` or `published`) |
+| `PATCH /api/classes/:classId/assignments` | Class teacher | JSON `{ "id", ...fields }`. Cannot go back to draft once work is handed in (`409 HAS_SUBMISSIONS`) |
+| `POST /api/assignments/:id/submissions` | Enrolled student | `multipart` field `file`, same rules as resources. `409 LATE_NOT_ALLOWED`, `409 ALREADY_SUBMITTED`, `409 ALREADY_MARKED`. A resubmission adds a new version |
+| `GET /api/assignments/:id/submissions` | Class teacher (every student's latest version), student (own only) | |
+| `GET /api/submissions/:id/download` | The student who submitted it, class teacher, campus administrators | |
+| `PUT /api/submissions/:id/grade` | Class teacher | `{ "marks", "feedback" }`, saved unreleased; changes are recorded |
+| `POST /api/assignments/:id/grades/release` | Class teacher | `{ "released": 1 }` |
+
+Released assignment marks appear in the gradebook and in `GET /api/me/grades`.
+
 ## Endpoints not implemented yet
 
-These paths come from the Design Specifications and are reserved so the frontend can integrate against stable URLs.
-They currently require a session and answer `501 NOT_IMPLEMENTED` with the owner's name in the message.
+These paths are reserved so the frontend can integrate against stable URLs.
+They require a session and answer `501 NOT_IMPLEMENTED`.
 
-| Area | Owner | Endpoints |
-| --- | --- | --- |
-| Assessment engine (Design Spec 3.2.5) | Morando Edwards | `POST /api/assessments/:id/exceptions`, `POST /api/assessments/:id/attempts`, `PATCH /api/attempts/:id/responses`, `POST /api/attempts/:id/submit`, `GET /api/assessments/:id/results` |
-| Grading, gradebook and reports (3.2.7) | Morando Edwards | `GET /api/grading/queue`, `PUT /api/grades/:id`, `PATCH /api/grades/:id`, `POST /api/grades/publish`, `GET /api/classes/:classId/gradebook`, `POST /api/classes/:classId/grades/manual`, `GET /api/me/grades`, `POST /api/reports/preview`, `POST /api/reports/pdf` |
-| Resources (3.2.4) | Clarence Lucius | `GET` and `POST /api/classes/:classId/resources`, `PATCH` and `DELETE /api/resources/:id`, `PUT /api/resources/:id/file`, `GET /api/resources/:id/download`, `GET` and `POST /api/classes/:classId/categories`, `PATCH` and `DELETE /api/classes/:classId/categories/:id` |
-| Assignments (3.2.6) | Clarence Lucius | `GET`, `POST` and `PATCH /api/classes/:classId/assignments`, `POST` and `GET /api/assignments/:id/submissions`, `GET /api/submissions/:id/download` |
+| Area | Endpoints |
+| --- | --- |
+| Academic reports (SRS F15) | `POST /api/reports/preview`, `POST /api/reports/pdf` |
 
-Communication, notifications, participation and dashboard endpoints (Design Spec 3.2.8) are not reserved yet.
+Announcements and notifications (SRS F17) have no endpoints yet.

@@ -20,7 +20,7 @@ The requirements and design are in [`docs/`](docs/).
 ```text
 .
 ├── backend/     Node.js + Express REST API and MySQL schema (see backend/README.md)
-├── frontend/    React frontend (placeholder, see frontend/README.md)
+├── frontend/    Next.js frontend (see frontend/README.md)
 └── docs/        Project Plan, SRS, Design Specifications, charter, concept note,
                  API reference and database design
 ```
@@ -133,7 +133,12 @@ npm run test:unit         # no database needed
 npm run test:integration
 ```
 
-The suite covers login and sessions, password changes, user management, campuses, settings, the audit log, classes, enrolment (including bulk and concurrent enrolment), cross-campus isolation and a permission matrix that calls every endpoint as every role.
+The suite covers login and sessions, password changes, user management, campuses, settings, the audit log, classes, enrolment (including bulk and concurrent enrolment), cross-campus isolation, online tests and attempts, the four integrity controls, marking and the gradebook, resources and uploads, assignments, and a permission matrix that calls every endpoint as every role.
+
+`npm run test:integrity` runs only the integrity-control test cases (time limit, attempt limit, testing window and question shuffling).
+
+On MySQL 8 with binary logging (the default, including the Docker image), the audit-log triggers need `log_bin_trust_function_creators` before migrating, or the "entries cannot be edited or deleted" test fails.
+See [Audit triggers and MySQL privileges](docs/database.md#audit-triggers-and-mysql-privileges).
 
 ## API overview
 
@@ -152,13 +157,18 @@ The full reference, with request and response bodies and error codes, is [`docs/
 | Classes | `POST /classes`, `GET /classes`, `GET /classes/:id`, `PATCH /classes/:id`, `POST /classes/:id/archive`, `GET /classes/:id/students` | Administrators; teachers and students where noted |
 | My classes | `GET /me/classes` | Teachers and students |
 | Enrolment | `POST /enrollments` (bulk), `GET /enrollments`, `GET /enrollments/:id`, `PATCH /enrollments/:id` | Administrators |
-| Online tests | `POST /assessments`, `GET /assessments/:id`, `PATCH /assessments/:id`, `POST /assessments/:id/publish`, `POST /assessments/:id/close`, `GET /classes/:classId/assessments` | Class teachers; campus administrators read |
+| Online tests | `POST /assessments`, `GET /assessments/:id`, `PATCH /assessments/:id`, `POST /assessments/:id/publish`, `POST /assessments/:id/close`, `GET /classes/:classId/assessments`, `POST /assessments/:id/exceptions`, `GET /assessments/:id/results` | Class teachers; campus administrators read |
 | My tests | `GET /me/assessments` | Students |
+| Attempts | `POST /assessments/:id/attempts`, `GET /attempts/:id`, `PATCH /attempts/:id/responses`, `POST /attempts/:id/submit` | Students (teachers read) |
+| Marking and gradebook | `GET /grading/queue`, `PUT /attempts/:id/marks`, `POST /grades/publish`, `PATCH /grades/:id`, `GET /classes/:classId/gradebook`, `POST /classes/:classId/grades/manual` | Class teachers; administrators read |
+| Results | `GET /me/grades`, `GET /students/:studentId/results` | Students; parents, teachers and administrators of that student |
+| Resources | `GET` and `POST /classes/:classId/resources`, `PATCH` and `DELETE /resources/:id`, `PUT /resources/:id/file`, `GET /resources/:id/download`, categories under `/classes/:classId/categories` | Class teachers; enrolled students read and download |
+| Assignments | `GET`, `POST` and `PATCH /classes/:classId/assignments`, `POST` and `GET /assignments/:id/submissions`, `GET /submissions/:id/download`, `PUT /submissions/:id/grade`, `POST /assignments/:id/grades/release` | Class teachers; enrolled students submit |
 
 Responses use `{ "data": ... }` (plus `meta` for paginated lists); errors use `{ "error": { "code", "message", "details", "requestId" } }`.
 Records outside a user's campuses, classes or linked children answer `404`, so changing an id in a request never reveals another campus's data.
 
-Test attempts, grading, resource and assignment endpoints are reserved with `501 Not Implemented` placeholders for their owners (see below).
+Only the report endpoints (`POST /reports/preview`, `POST /reports/pdf`) are still `501 Not Implemented` placeholders.
 
 ## Team responsibilities
 

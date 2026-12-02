@@ -36,8 +36,11 @@ backend/
       classes/                Subject classes and /me/classes
       enrollments/            Enrolment
       guardians/              Verified parent/guardian links
-      assessments/            Online tests and questions; grading placeholders - Morando Edwards
-      resources/              Placeholder routes - Clarence Lucius
+      assessments/            Online tests, questions, attempts and exceptions; report placeholders
+      grading/                Automatic marking, marking queue, gradebook and released results
+      resources/              Resources, categories and downloads
+      assignments/            Assignments, submissions, marking and release
+      activity/               Student activity record (platform usage and participation)
   test/
     unit/                     No database needed
     integration/              Run against a real MySQL test database
@@ -66,7 +69,8 @@ Authorization happens in two places, neither of them in handlers:
 ## Adding a module
 
 This is the path for the assessment, grading, resource and assignment modules.
-The placeholder routers in `src/modules/assessments` and `src/modules/resources` already reserve the endpoint paths; replace their handlers as you go.
+The report endpoints in `src/modules/assessments/assessment.routes.js` are the last placeholders; replace them the same way.
+File uploads go through `singleFile()` and `acceptFile()` in `src/lib/uploads.js`.
 
 1. **Schema.** Add a migration in `src/db/migrations` (copy the naming pattern, for example `20261201000001_assessments.js`) that references `subject_classes.id` and `users.id`.
    See "Tables for other components" in [`docs/database.md`](../docs/database.md).
