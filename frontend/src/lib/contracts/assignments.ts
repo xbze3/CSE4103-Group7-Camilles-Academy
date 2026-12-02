@@ -83,3 +83,22 @@ export function checkMarks(value: string, maxMarks: number): string | null {
   if ((marks * 2) % 1 !== 0) return 'Use steps of 0.5.';
   return null;
 }
+
+export type SubmitCheck = { ok: true; late: boolean } | { ok: false; reason: string };
+
+/**
+ * May this student submit now? The server decides for real; this only explains the rules before an upload is attempted.
+ * Marks are hidden until release, so a student sees "marked" only for released work.
+ */
+export function canSubmit(
+  assignment: Pick<Assignment, 'dueAt' | 'allowLate' | 'allowResubmission' | 'status'>,
+  submission: Pick<Submission, 'marks'> | null,
+  now: Date,
+): SubmitCheck {
+  if (assignment.status !== 'published') return { ok: false, reason: 'This assignment is not open for submissions.' };
+  const late = now.getTime() > new Date(assignment.dueAt).getTime();
+  if (submission && submission.marks !== null) return { ok: false, reason: 'Your work has been marked, so it cannot be replaced.' };
+  if (submission && !assignment.allowResubmission) return { ok: false, reason: 'You have already submitted this assignment, and resubmitting is not allowed.' };
+  if (late && !assignment.allowLate) return { ok: false, reason: 'The deadline has passed and this assignment does not accept late work.' };
+  return { ok: true, late };
+}

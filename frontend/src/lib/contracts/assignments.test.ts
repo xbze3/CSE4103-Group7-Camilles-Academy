@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkMarks, submissionStatus, type Assignment, type Submission } from './assignments';
+import { canSubmit, checkMarks, submissionStatus, type Assignment, type Submission } from './assignments';
 
 const assignment = (overrides: Partial<Assignment> = {}): Assignment => ({
   id: 1,
@@ -71,5 +71,30 @@ describe('checkMarks', () => {
     expect(checkMarks('21', 20)).toMatch(/between 0 and 20/);
     expect(checkMarks('abc', 20)).toMatch(/Enter/);
     expect(checkMarks('7.3', 20)).toMatch(/0\.5/);
+  });
+});
+
+describe('canSubmit', () => {
+  const before = new Date('2026-12-05T00:00:00.000Z');
+  const after = new Date('2026-12-11T00:00:00.000Z');
+
+  it('allows a first submission before the deadline', () => {
+    expect(canSubmit(assignment(), null, before)).toEqual({ ok: true, late: false });
+  });
+
+  it('allows late work only when the assignment accepts it, and says it will be late', () => {
+    expect(canSubmit(assignment({ allowLate: true }), null, after)).toEqual({ ok: true, late: true });
+    expect(canSubmit(assignment({ allowLate: false }), null, after)).toMatchObject({ ok: false, reason: expect.stringMatching(/late work/) });
+  });
+
+  it('allows resubmission only when permitted and not yet marked', () => {
+    const existing = submission('2026-12-04T00:00:00.000Z');
+    expect(canSubmit(assignment({ allowResubmission: false }), existing, before)).toMatchObject({ ok: false });
+    expect(canSubmit(assignment({ allowResubmission: true }), existing, before)).toEqual({ ok: true, late: false });
+    expect(canSubmit(assignment({ allowResubmission: true }), { ...existing, marks: 12 }, before)).toMatchObject({ ok: false, reason: expect.stringMatching(/marked/) });
+  });
+
+  it('refuses an assignment that is still a draft', () => {
+    expect(canSubmit(assignment({ status: 'draft' }), null, before)).toMatchObject({ ok: false });
   });
 });

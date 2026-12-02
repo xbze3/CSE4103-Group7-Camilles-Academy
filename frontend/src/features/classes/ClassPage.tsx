@@ -6,6 +6,7 @@ import { Alert, EmptyState } from '@/components/ui/Feedback';
 import { PageHeader } from '@/components/ui/Layout';
 import { Table, TBody, Td, Th, THead } from '@/components/ui/Table';
 import { Tabs, type TabItem } from '@/components/ui/Tabs';
+import { AssignmentsTab } from '@/features/assignments/AssignmentsTab';
 import { StudentAssessmentList, TeacherAssessmentTable } from '@/features/assessments/AssessmentLists';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { ResourcesTab } from '@/features/resources/ResourcesTab';
@@ -13,7 +14,7 @@ import { formatDate } from '@/lib/format';
 import type { ClassSummary } from '@/lib/api/types';
 import { useClass, useClassStudents } from './api';
 
-type TabId = 'resources' | 'assessments' | 'students';
+type TabId = 'resources' | 'assessments' | 'assignments' | 'students';
 
 function StudentsTab({ classId }: { classId: number }) {
   const query = useClassStudents(classId);
@@ -56,6 +57,7 @@ function ClassBody({ item, role }: { item: ClassSummary; role: 'teacher' | 'stud
   const tabs: TabItem<TabId>[] = [
     { id: 'resources', label: 'Resources' },
     { id: 'assessments', label: 'Assessments' },
+    { id: 'assignments', label: 'Assignments' },
   ];
   if (role === 'teacher') tabs.push({ id: 'students', label: 'Students' });
 
@@ -78,6 +80,7 @@ function ClassBody({ item, role }: { item: ClassSummary; role: 'teacher' | 'stud
       {active === 'resources' && <ResourcesTab classId={item.id} role={role} archived={item.status === 'archived'} />}
       {active === 'assessments' &&
         (role === 'teacher' ? <TeacherAssessmentTable classId={item.id} showCreate={item.status === 'active'} /> : <StudentAssessmentList classId={item.id} />)}
+      {active === 'assignments' && <AssignmentsTab classId={item.id} className={item.name} role={role} archived={item.status === 'archived'} />}
       {active === 'students' && <StudentsTab classId={item.id} />}
     </>
   );
