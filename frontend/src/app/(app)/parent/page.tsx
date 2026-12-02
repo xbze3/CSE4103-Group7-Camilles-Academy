@@ -1,11 +1,5 @@
-import { EmptyState } from '@/components/ui/Feedback';
-import { PageHeader } from '@/components/ui/Layout';
+import { ParentDashboard } from '@/features/parent/ParentDashboard';
 
-export default function ParentPlaceholder() {
-  return (
-    <>
-      <PageHeader title="Parent / guardian dashboard" />
-      <EmptyState title="Coming soon">The parent and guardian screens are being built.</EmptyState>
-    </>
-  );
+export default function Page() {
+  return <ParentDashboard />;
 }

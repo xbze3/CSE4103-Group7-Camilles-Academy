@@ -47,6 +47,8 @@ The backend still answers `501 NOT_IMPLEMENTED` for the resource and assignment 
 Those screens therefore call the real endpoint first.
 When it answers `501` (or `ROUTE_NOT_FOUND`), the screen switches to an in-memory demo that follows the same contract and shows a yellow **Demo data** notice.
 Demo changes are kept only until the page is refreshed.
+The notice also lists **what the backend actually answered** for each endpoint (request, status, error code, message and request id), so you can see why a screen is on demo data, and a **Check the backend again** button to switch to real data after the endpoint is built.
+Read-only endpoints are asked once in the background to fill that list, and each fallback is also logged to the browser console as `[demo data] ...`.
 As soon as the backend implements an endpoint, the real data is used and the notice disappears, with no UI change.
 
 The contract the UI expects (paths, request and response shapes, rules) is documented at the top of:

@@ -94,8 +94,9 @@ export const deleteCategory = (classId: number, id: number) =>
 
 /** Opens a link, or downloads a file through the authorised endpoint (a saved blob in demo mode). */
 export function openResource(resource: Resource) {
-  if (resource.kind === 'link' && resource.url) {
-    window.open(resource.url, '_blank', 'noopener,noreferrer');
+  if (resource.kind === 'link') {
+    // Only web links are opened, so stored data can never launch a script or another scheme.
+    if (resource.url && /^https?:\/\//i.test(resource.url)) window.open(resource.url, '_blank', 'noopener,noreferrer');
     return;
   }
   if (isDemo('resources')) {
