@@ -1,11 +1,5 @@
-import { EmptyState } from '@/components/ui/Feedback';
-import { PageHeader } from '@/components/ui/Layout';
+import { AdminDashboard } from '@/features/admin/AdminDashboard';
 
-export default function AdminPlaceholder() {
-  return (
-    <>
-      <PageHeader title="Administrator dashboard" />
-      <EmptyState title="Coming soon">The administrator screens are being built.</EmptyState>
-    </>
-  );
+export default function Page() {
+  return <AdminDashboard />;
 }

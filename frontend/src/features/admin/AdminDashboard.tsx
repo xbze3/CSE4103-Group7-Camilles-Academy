@@ -1,0 +1,118 @@
+'use client';
+
+import Link from 'next/link';
+import { QueryBoundary } from '@/components/QueryBoundary';
+import { Card, CardHeader, PageHeader, StatCard } from '@/components/ui/Layout';
+import { useAuth } from '@/features/auth/AuthProvider';
+import type { Campus, CampusCounts } from '@/lib/api/types';
+import { useActivity, useAdminOverview, useCampuses } from './api';
+
+function CountsGrid({ counts }: { counts: CampusCounts }) {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <StatCard label="Students" value={counts.students} href="/admin/users" />
+      <StatCard label="Teachers" value={counts.teachers} href="/admin/users" />
+      <StatCard label="Active classes" value={counts.activeClasses} href="/admin/classes" />
+      <StatCard label="Active enrolments" value={counts.activeEnrollments} href="/admin/enrollments" />
+    </div>
+  );
+}
+
+function CampusCard({ campus }: { campus: Campus }) {
+  return (
+    <Card className="p-4">
+      <h3 className="font-semibold text-slate-900">{campus.name}</h3>
+      <p className="text-xs text-slate-500">{campus.code}</p>
+      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm text-slate-700">
+        <dt className="text-slate-500">Students</dt>
+        <dd>{campus.counts.students}</dd>
+        <dt className="text-slate-500">Teachers</dt>
+        <dd>{campus.counts.teachers}</dd>
+        <dt className="text-slate-500">Parents</dt>
+        <dd>{campus.counts.parents}</dd>
+        <dt className="text-slate-500">Active classes</dt>
+        <dd>{campus.counts.activeClasses}</dd>
+      </dl>
+    </Card>
+  );
+}
+
+export function AdminDashboard() {
+  const { user } = useAuth();
+  const academyWide = Boolean(user?.academyWide);
+  const overview = useAdminOverview(academyWide);
+  const campuses = useCampuses();
+  const activity = useActivity();
+
+  return (
+    <>
+      <PageHeader
+        title="Administrator dashboard"
+        description={academyWide ? 'All four campuses.' : 'The campuses you administer.'}
+        crumbs={[{ label: 'Dashboard' }]}
+      />
+      <div className="space-y-8">
+        {academyWide && (
+          <section>
+            <h2 className="mb-3 text-lg font-semibold text-slate-900">Academy totals</h2>
+            <QueryBoundary query={overview}>{(data) => <CountsGrid counts={data.totals} />}</QueryBoundary>
+          </section>
+        )}
+
+        <section>
+          <h2 className="mb-3 text-lg font-semibold text-slate-900">Campuses</h2>
+          <QueryBoundary query={campuses}>
+            {(list) => (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {list.map((campus) => (
+                  <CampusCard key={campus.id} campus={campus} />
+                ))}
+              </div>
+            )}
+          </QueryBoundary>
+        </section>
+
+        <section>
+          <h2 className="mb-3 text-lg font-semibold text-slate-900">Activity in the last 7 days</h2>
+          <QueryBoundary query={activity}>
+            {(data) => (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <StatCard label="Successful sign-ins" value={data.signIns.succeeded} hint={`${data.signIns.distinctUsers} different users`} />
+                <StatCard label="Failed sign-ins" value={data.signIns.failed} />
+                <StatCard label="Access denied" value={data.accessDenied} />
+                <StatCard label="Signed in right now" value={data.activeUsers} hint={`${data.activeSessions} sessions`} />
+              </div>
+            )}
+          </QueryBoundary>
+          <p className="mt-2 text-sm text-slate-500">
+            See the full record in the{' '}
+            <Link href="/admin/audit" className="text-brand-700 hover:underline">
+              audit log
+            </Link>
+            .
+          </p>
+        </section>
+
+        <section>
+          <Card>
+            <CardHeader title="Quick links" />
+            <ul className="grid gap-2 p-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                ['/admin/users', 'Manage accounts'],
+                ['/admin/classes', 'Manage subject classes'],
+                ['/admin/enrollments', 'Enrol students'],
+                ['/admin/guardian-links', 'Verify guardian links'],
+              ].map(([href, label]) => (
+                <li key={href}>
+                  <Link href={href} className="block rounded-md border border-slate-200 px-3 py-2 font-medium text-brand-700 hover:bg-brand-50">
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </section>
+      </div>
+    </>
+  );
+}

@@ -18,6 +18,7 @@ export function useResources(classId: number, filters: { q: string; categoryId: 
         'resources',
         async () => (await api<Resource[]>(`/classes/${classId}/resources`, { query: { q: filters.q, categoryId: filters.categoryId ?? undefined } })).data,
         () => demoResources.list(classId, { q: filters.q, categoryId: filters.categoryId ?? undefined, includeUnpublished: teacher }),
+        { probe: 'GET /classes/:classId/resources' },
       ),
   });
 }
@@ -30,6 +31,7 @@ export function useCategories(classId: number) {
         'resources',
         async () => (await api<ResourceCategory[]>(`/classes/${classId}/categories`)).data,
         () => demoResources.listCategories(classId),
+        { probe: 'GET /classes/:classId/categories' },
       ),
   });
 }

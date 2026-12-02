@@ -24,6 +24,7 @@ export function useAssignments(classId: number, className: string, teacher: bool
         'assignments',
         async () => (await api<Assignment[]>(`/classes/${classId}/assignments`)).data,
         () => demoAssignments.list(classId, className, { includeDrafts: teacher }),
+        { probe: 'GET /classes/:classId/assignments' },
       ),
   });
 }
@@ -36,6 +37,7 @@ export function useSubmissions(assignmentId: number, viewer: Viewer) {
         'assignments',
         async () => (await api<Submission[]>(`/assignments/${assignmentId}/submissions`)).data,
         () => demoAssignments.listSubmissions(assignmentId, viewer),
+        { probe: 'GET /assignments/:id/submissions' },
       ),
   });
 }
@@ -87,6 +89,7 @@ export function useMyGrades(studentId: number) {
         'assignments',
         async () => (await api<StudentGrade[]>('/me/grades')).data,
         () => demoAssignments.myGrades(studentId),
+        { probe: 'GET /me/grades' },
       ),
   });
 }

@@ -14,14 +14,17 @@ export class ApiError extends Error {
   readonly code: string;
   readonly details?: unknown;
   readonly requestId?: string;
+  /** The request that failed, for example `GET /api/classes/3/resources`. Useful when debugging. */
+  readonly endpoint?: string;
 
-  constructor(status: number, code: string, message: string, details?: unknown, requestId?: string) {
+  constructor(status: number, code: string, message: string, details?: unknown, requestId?: string, endpoint?: string) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
     this.details = details;
     this.requestId = requestId;
+    this.endpoint = endpoint;
   }
 }
 
@@ -63,10 +66,14 @@ export async function api<T = unknown>(path: string, options: RequestOptions = {
     body = JSON.stringify(options.body);
   }
 
+  const method = options.method ?? 'GET';
+  const requestUrl = buildUrl(path, options.query);
+  const endpoint = `${method} ${requestUrl}`;
+
   let response: Response;
   try {
-    response = await fetch(buildUrl(path, options.query), {
-      method: options.method ?? 'GET',
+    response = await fetch(requestUrl, {
+      method,
       headers,
       body,
       credentials: 'include',
@@ -74,7 +81,7 @@ export async function api<T = unknown>(path: string, options: RequestOptions = {
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error;
-    throw new ApiError(0, 'NETWORK_ERROR', 'Cannot reach the server. Check your connection and try again.');
+    throw new ApiError(0, 'NETWORK_ERROR', 'Cannot reach the server. Check your connection and try again.', undefined, undefined, endpoint);
   }
 
   if (response.status === 204) return { data: undefined as T };
@@ -88,8 +95,8 @@ export async function api<T = unknown>(path: string, options: RequestOptions = {
 
   if (!response.ok) {
     const failure = payload?.error;
-    if (!failure) throw new ApiError(response.status, 'UNEXPECTED_RESPONSE', GENERIC_MESSAGE);
-    const error = new ApiError(response.status, failure.code, failure.message || GENERIC_MESSAGE, failure.details, failure.requestId);
+    if (!failure) throw new ApiError(response.status, 'UNEXPECTED_RESPONSE', GENERIC_MESSAGE, undefined, undefined, endpoint);
+    const error = new ApiError(response.status, failure.code, failure.message || GENERIC_MESSAGE, failure.details, failure.requestId, endpoint);
     if (!options.skipAuthHandler && authFailureHandler) {
       if (response.status === 401 && failure.code !== 'INVALID_CREDENTIALS') authFailureHandler('expired');
       if (response.status === 403 && failure.code === 'PASSWORD_CHANGE_REQUIRED') authFailureHandler('password');
@@ -97,7 +104,7 @@ export async function api<T = unknown>(path: string, options: RequestOptions = {
     throw error;
   }
 
-  if (!payload) throw new ApiError(response.status, 'UNEXPECTED_RESPONSE', GENERIC_MESSAGE);
+  if (!payload) throw new ApiError(response.status, 'UNEXPECTED_RESPONSE', GENERIC_MESSAGE, undefined, undefined, endpoint);
   return { data: payload.data as T, meta: payload.meta };
 }
 
