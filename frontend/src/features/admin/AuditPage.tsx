@@ -37,7 +37,7 @@ export function AuditPage() {
     <>
       <PageHeader
         title="Audit logs"
-        description="A permanent record of sign-ins, account changes and denied requests. Entries can never be edited or deleted."
+        description="A permanent record of sign-ins, account changes, denied requests, tests and grade changes. Entries can never be edited or deleted."
         crumbs={[{ label: 'Dashboard', href: '/admin' }, { label: 'Audit Logs' }]}
       />
       <div className="mb-4 flex flex-wrap items-center gap-2">
