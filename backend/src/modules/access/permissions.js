@@ -41,6 +41,8 @@ export const PERMISSIONS = Object.freeze({
   'assessments:read': { roles: [ADMIN, TEACHER] },
   'assessments:manage': { roles: [TEACHER] },
   'me:assessments': { roles: [STUDENT] },
+  'attempts:take': { roles: [STUDENT] },
+  'attempts:read': { roles: [ADMIN, TEACHER, STUDENT] },
 });
 
 export function hasPermission(user, permissionName) {

@@ -42,6 +42,7 @@ export const createAssessmentBody = z.strictObject({
   instructions: instructions.optional(),
   timeLimitMinutes: timeLimitMinutes.optional(),
   attemptLimit: attemptLimit.optional(),
+  shuffleQuestions: z.boolean().optional(),
   opensAt: dateTime.nullable().optional(),
   closesAt: dateTime.nullable().optional(),
   questions: questions.default([]),
@@ -53,6 +54,7 @@ export const updateAssessmentBody = z
     instructions: instructions.optional(),
     timeLimitMinutes: timeLimitMinutes.optional(),
     attemptLimit: attemptLimit.optional(),
+    shuffleQuestions: z.boolean().optional(),
     opensAt: dateTime.nullable().optional(),
     closesAt: dateTime.nullable().optional(),
     questions: questions.optional(),
@@ -74,3 +76,32 @@ export const classAssessmentsQuery = z.object({
 export const myAssessmentsQuery = z.object({
   availability: z.enum(['upcoming', 'open', 'closed', 'all']).default('all'),
 });
+
+// Attempts (REQ-58 to REQ-67)
+
+/** Answers are checked against each question's type by the service. */
+const response = z.strictObject({
+  questionId: id,
+  answer: z.union([z.number().int(), z.boolean(), z.string(), z.null()]),
+});
+
+export const saveResponsesBody = z.strictObject({
+  responses: z.array(response).min(1).max(MAX_QUESTIONS),
+});
+
+/** The page asks the student to confirm; the API requires the confirmation too (REQ-63). */
+export const submitAttemptBody = z.strictObject({
+  confirm: z.literal(true, { error: 'Confirm the submission.' }),
+});
+
+export const exceptionBody = z
+  .strictObject({
+    studentId: id,
+    opensAt: dateTime.nullable().optional(),
+    closesAt: dateTime.nullable().optional(),
+    extraAttempts: z.number().int().min(0).max(10).optional(),
+    reason: z.string().trim().min(1, 'Give a reason.').max(500),
+  })
+  .refine((value) => value.opensAt || value.closesAt || value.extraAttempts, {
+    message: 'Change the dates or give extra attempts.',
+  });

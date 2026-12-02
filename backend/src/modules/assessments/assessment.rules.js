@@ -62,6 +62,7 @@ export class AssessmentRules {
       status: test.status,
       timeLimitMinutes: test.time_limit_minutes ?? null,
       attemptLimit: test.attempt_limit,
+      shuffleQuestions: Boolean(test.shuffle_questions),
       opensAt: test.opens_at ?? null,
       closesAt: test.closes_at ?? null,
       questionCount: this.questions.length,

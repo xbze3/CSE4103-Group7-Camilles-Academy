@@ -32,6 +32,10 @@ export async function prepareDatabase() {
 const TABLES = [
   'sessions',
   'settings',
+  'activity_events',
+  'responses',
+  'attempts',
+  'assessment_exceptions',
   'questions',
   'tests',
   'enrollments',

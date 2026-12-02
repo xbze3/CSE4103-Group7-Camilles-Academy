@@ -72,6 +72,12 @@ function matrix() {
     ['POST /api/assessments/:id/close', ['teacher'], (a) => a.post('/api/assessments/999999/close')],
     ['GET /api/classes/:classId/assessments', [...ADMINS, 'teacher'], (a) => a.get(`/api/classes/${classes.diamondMath.id}/assessments`)],
     ['GET /api/me/assessments', ['student'], (a) => a.get('/api/me/assessments')],
+    ['POST /api/assessments/:id/exceptions', ['teacher'], (a) => a.post('/api/assessments/999999/exceptions').send({})],
+    ['GET /api/assessments/:id/results', [...ADMINS, 'teacher'], (a) => a.get('/api/assessments/999999/results')],
+    ['POST /api/assessments/:id/attempts', ['student'], (a) => a.post('/api/assessments/999999/attempts')],
+    ['GET /api/attempts/:id', [...ADMINS, 'teacher', 'student'], (a) => a.get('/api/attempts/999999')],
+    ['PATCH /api/attempts/:id/responses', ['student'], (a) => a.patch('/api/attempts/999999/responses').send({})],
+    ['POST /api/attempts/:id/submit', ['student'], (a) => a.post('/api/attempts/999999/submit').send({})],
     ['GET /api/auth/me', ROLES, (a) => a.get('/api/auth/me')],
   ];
 }

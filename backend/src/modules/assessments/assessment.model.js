@@ -37,6 +37,7 @@ export function toStudentAssessment(row, now = new Date()) {
     class: { id: row.class_id, code: row.class_code, name: row.class_name, campusId: row.class_campus_id },
     timeLimitMinutes: row.time_limit_minutes ?? null,
     attemptLimit: row.attempt_limit,
+    shuffleQuestions: Boolean(row.shuffle_questions),
     opensAt: row.opens_at ?? null,
     closesAt: row.closes_at ?? null,
     availability: new AssessmentRules(row).availability(now),

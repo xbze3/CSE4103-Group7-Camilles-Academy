@@ -4,11 +4,12 @@
  * Attempts, saving answers and marking build on this in the next phase.
  */
 import { db } from '../../db/knex.js';
-import { BadRequestError, ConflictError, NotFoundError, ScopeDeniedError } from '../../lib/errors.js';
-import { assertClassWritable, canAccessClass, getAuthorizedClass } from '../access/scope.service.js';
+import { BadRequestError, ConflictError } from '../../lib/errors.js';
+import { assertClassWritable, getAuthorizedClass } from '../access/scope.service.js';
 import { getSetting } from '../admin/settings.service.js';
 import { AUDIT_EVENTS, record as recordAudit } from '../audit/audit.service.js';
-import * as classModel from '../classes/class.model.js';
+import { loadForTeacher } from './assessment.access.js';
+import { attemptStateForStudent, closeOpenAttemptsForTest } from './attempt.service.js';
 import * as assessmentModel from './assessment.model.js';
 import { AssessmentRules } from './assessment.rules.js';
 import * as questionModel from './question.model.js';
@@ -19,6 +20,7 @@ const EDITABLE_COLUMNS = Object.freeze({
   instructions: 'instructions',
   timeLimitMinutes: 'time_limit_minutes',
   attemptLimit: 'attempt_limit',
+  shuffleQuestions: 'shuffle_questions',
   opensAt: 'opens_at',
   closesAt: 'closes_at',
 });
@@ -138,7 +140,7 @@ export async function closeAssessment(actor, testId, { ip }) {
     assertClassWritable(cls);
     if (test.status === 'draft') throw new ConflictError('NOT_PUBLISHED', 'Only a published test can be closed.');
     if (test.status === 'closed') throw new ConflictError('ALREADY_CLOSED', 'This test is already closed.');
-    // Phase 2: attempts still in progress must be submitted here as well.
+    await closeOpenAttemptsForTest(test.id, trx);
     await assessmentModel.update(test.id, { status: 'closed', closed_at: trx.fn.now(3), closed_by: actor.id }, trx);
     await recordAudit(trx, {
       actorId: actor.id,
@@ -164,20 +166,10 @@ export async function listMyAssessments(student, { availability }) {
     .orderBy([{ column: 'tests.closes_at' }, { column: 'tests.id' }]);
   const now = new Date();
   const assessments = rows.map((row) => assessmentModel.toStudentAssessment(row, now));
-  if (availability === 'all') return assessments;
-  return assessments.filter((assessment) => assessment.availability === availability);
-}
-
-/**
- * Loads a test for its class teacher or the class's campus administrators. A test in
- * another teacher's class answers 404, like one that does not exist.
- */
-async function loadForTeacher(actor, testId, conn, { forUpdate = false } = {}) {
-  const test = await assessmentModel.findRawById(testId, conn, { forUpdate });
-  if (!test) throw new NotFoundError('Assessment');
-  if (!(await canAccessClass(actor, test.class_id, 'teach', conn))) throw new ScopeDeniedError('Assessment');
-  const cls = await classModel.findRawById(test.class_id, conn);
-  return { test, cls };
+  const state = await attemptStateForStudent(student.id, assessments);
+  const mine = assessments.map((assessment) => ({ ...assessment, myAttempts: state.get(assessment.id) }));
+  if (availability === 'all') return mine;
+  return mine.filter((assessment) => assessment.availability === availability);
 }
 
 async function loadRules(testId, conn) {

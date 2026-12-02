@@ -1,8 +1,7 @@
 /**
  * Assessment engine and grading routes - owned by Morando Edwards (Design Spec components
- * 5 and 7). Test creation, editing, publishing, closing and the student list are live.
- * The remaining routes still answer 501 NOT_IMPLEMENTED so the frontend can integrate
- * against stable URLs; they are replaced phase by phase.
+ * 5 and 7). Tests, attempts, exceptions and participation results are live.
+ * The grading routes still answer 501 NOT_IMPLEMENTED until the grading phase.
  */
 import { Router } from 'express';
 import { NotImplementedError } from '../../lib/errors.js';
@@ -14,8 +13,11 @@ import {
   classAssessmentsQuery,
   classIdParam,
   createAssessmentBody,
+  exceptionBody,
   myAssessmentsQuery,
   publishAssessmentBody,
+  saveResponsesBody,
+  submitAttemptBody,
   updateAssessmentBody,
 } from './assessment.schemas.js';
 
@@ -62,11 +64,39 @@ assessmentRouter.get(
   validate({ query: myAssessmentsQuery }),
   controller.listMine,
 );
-assessmentRouter.post('/assessments/:id/exceptions', placeholder('Assessment exceptions'));
-assessmentRouter.post('/assessments/:id/attempts', placeholder('Starting attempts'));
-assessmentRouter.patch('/attempts/:id/responses', placeholder('Saving answers'));
-assessmentRouter.post('/attempts/:id/submit', placeholder('Submitting attempts'));
-assessmentRouter.get('/assessments/:id/results', placeholder('Assessment results'));
+assessmentRouter.post(
+  '/assessments/:id/exceptions',
+  authorize('assessments:manage'),
+  validate({ params: idParam, body: exceptionBody }),
+  controller.grantException,
+);
+assessmentRouter.get(
+  '/assessments/:id/results',
+  authorize('assessments:read'),
+  validate({ params: idParam }),
+  controller.results,
+);
+
+// Attempts (REQ-58 to REQ-67)
+assessmentRouter.post(
+  '/assessments/:id/attempts',
+  authorize('attempts:take'),
+  validate({ params: idParam }),
+  controller.startAttempt,
+);
+assessmentRouter.get('/attempts/:id', authorize('attempts:read'), validate({ params: idParam }), controller.getAttempt);
+assessmentRouter.patch(
+  '/attempts/:id/responses',
+  authorize('attempts:take'),
+  validate({ params: idParam, body: saveResponsesBody }),
+  controller.saveResponses,
+);
+assessmentRouter.post(
+  '/attempts/:id/submit',
+  authorize('attempts:take'),
+  validate({ params: idParam, body: submitAttemptBody }),
+  controller.submitAttempt,
+);
 
 // Component 7 - Grading, Gradebook & Reports
 assessmentRouter.get('/grading/queue', placeholder('Grading queue'));
