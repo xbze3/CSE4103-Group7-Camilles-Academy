@@ -32,10 +32,10 @@ Target length: **12 to 14 minutes.** Record scene by scene and join the clips; i
 | 5 | Teacher: resources | 1:00 | After step 5 (resources backend) |
 | 6 | Teacher: building and publishing a test | 1:30 | Ready |
 | 7 | Student: taking a test | 1:30 | Ready |
-| 8 | The four integrity controls | 2:00 | Ready (teacher exception screen after step 4) |
+| 8 | The four integrity controls | 2:00 | Ready |
 | 9 | Assignments: set, submit, mark | 1:00 | After step 6 (assignments backend) |
-| 10 | Grading, gradebook and releasing results | 1:30 | After step 4 (grading) |
-| 11 | Parent / guardian view | 0:45 | After step 4 for real results |
+| 10 | Grading, gradebook and releasing results | 1:30 | Ready |
+| 11 | Parent / guardian view | 0:45 | Ready |
 | 12 | Audit log and settings | 0:45 | Ready |
 | 13 | Testing evidence | 0:45 | Ready |
 | 14 | Wrap-up and limitations | 0:30 | Ready |
@@ -112,7 +112,7 @@ Show each control quickly, then show the automated tests that check them (the Ch
 | --- | --- |
 | **Time limit** | Start the 2-minute test. The timer turns amber at 5 minutes (it starts amber here) and red in the last minute. Let it run out: the page says "Time is up" and submits the saved answers on its own. |
 | **Attempt limit** | Use the second attempt, then show the card no longer offers a new one. |
-| **Testing window** | Show an upcoming test: the card has no Start button until it opens. *(After step 4: the teacher grants one student an exception from the results screen.)* |
+| **Testing window** | Show an upcoming test: the card has no Start button until it opens. Then, as the teacher, open the test's **Results** tab, click **Exception** next to one student and give them an earlier opening date: only that student can now start. |
 | **Question shuffling** | Open the same test as two students side by side (`kezia.franklin` and `marcus.griffith`). The questions and the multiple-choice options are in a different order. |
 
 - **Then show:** a terminal in `backend/` running `npm run test:integrity`. It runs only the integrity-control test cases and ends with the four groups passing.
@@ -130,16 +130,12 @@ Show each control quickly, then show the automated tests that check them (the Ch
 
 ## 10. Grading, gradebook and releasing results
 
-**Status: after step 4.**
-
 - **Who:** teacher.
-- **Show:** the test results: multiple-choice and true/false are already marked automatically. Open the marking queue, mark the short answer and add feedback. Open the gradebook: percentages, and "missing" and "ungraded" shown separately from zero. Release the results.
+- **Show:** the dashboard's **To mark** list. Open a student's attempt: multiple-choice and true/false are already marked, each answer sits beside the correct one. Mark the short answer, add a comment and feedback on the whole test, save. On the test's **Results** tab, **Release results**. Then the class **Gradebook** tab: released marks in bold, "Not yet", "Missing" and "Mark" shown apart from zero, and **Add a mark** for class work.
 - **Switch to:** the student's **My Grades**: the mark and feedback appear only after release.
 - **Proves:** grading/feedback module; REQ-77 to 99.
 
 ## 11. Parent / guardian view
-
-**Status: works now with demo results; record after step 4 for real ones.**
 
 - **Who:** `winston.franklin@camilles.test`.
 - **Show:** the dashboard with Kezia, her released results and teacher feedback. Change the address to another student's ID and get "Not found".
@@ -149,7 +145,7 @@ Show each control quickly, then show the automated tests that check them (the Ch
 ## 12. Audit log and settings
 
 - **Who:** `principal@camilles.test`.
-- **Show:** **Audit Logs**, filtered to today: the failed sign-in from scene 2, the user created in scene 3, the test published in scene 6. *(After step 4, also a grade change with the old and new mark.)* Then **Settings**: session timeout, maximum upload size, default attempt limit.
+- **Show:** **Audit Logs**, filtered to today: the failed sign-in from scene 2, the user created in scene 3, the test published in scene 6. Also a grade change (correct an automatic mark in scene 10) with the old and new mark. Then **Settings**: session timeout, maximum upload size, default attempt limit.
 - **Proves:** REQ-139 to 148.
 
 ## 13. Testing evidence
