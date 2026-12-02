@@ -19,7 +19,8 @@
     "lint": "eslint .",
     "test": "node --import ./test/support/env.js --test --test-concurrency=1 \"test/**/*.test.js\"",
     "test:unit": "node --import ./test/support/env.js --test \"test/unit/**/*.test.js\"",
-    "test:integration": "node --import ./test/support/env.js --test --test-concurrency=1 \"test/integration/**/*.test.js\""
+    "test:integration": "node --import ./test/support/env.js --test --test-concurrency=1 \"test/integration/**/*.test.js\"",
+    "test:integrity": "node --import ./test/support/env.js --test --test-concurrency=1 --test-name-pattern=\"integrity control\" test/integration/attempts.test.js"
   },
   "dependencies": {
     "argon2": "^0.45.1",
