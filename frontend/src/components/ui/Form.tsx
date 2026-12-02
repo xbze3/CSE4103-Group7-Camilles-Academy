@@ -1,8 +1,11 @@
 import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { cn } from '@/lib/cn';
 
-export const controlClass =
-  'block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 disabled:bg-slate-100 disabled:text-slate-500 aria-[invalid=true]:border-red-500';
+const baseControl =
+  'rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 disabled:bg-slate-100 disabled:text-slate-500 aria-[invalid=true]:border-red-500';
+
+export const controlClass = `block w-full ${baseControl}`;
+const filterClass = `block ${baseControl}`;
 
 interface FieldProps {
   label: string;
@@ -101,12 +104,12 @@ export function CheckboxField({
 /** Bare select for filter bars, where a visible label would be noise. */
 export function FilterSelect({ label, className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & { label: string }) {
   return (
-    <select aria-label={label} className={cn(controlClass, 'w-auto', className)} {...rest}>
+    <select aria-label={label} className={cn(filterClass, className)} {...rest}>
       {children}
     </select>
   );
 }
 
 export function FilterInput({ label, className, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
-  return <input aria-label={label} className={cn(controlClass, 'w-auto', className)} {...rest} />;
+  return <input aria-label={label} className={cn(filterClass, className)} {...rest} />;
 }

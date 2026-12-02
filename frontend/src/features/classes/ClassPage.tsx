@@ -8,11 +8,12 @@ import { Table, TBody, Td, Th, THead } from '@/components/ui/Table';
 import { Tabs, type TabItem } from '@/components/ui/Tabs';
 import { StudentAssessmentList, TeacherAssessmentTable } from '@/features/assessments/AssessmentLists';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { ResourcesTab } from '@/features/resources/ResourcesTab';
 import { formatDate } from '@/lib/format';
 import type { ClassSummary } from '@/lib/api/types';
 import { useClass, useClassStudents } from './api';
 
-type TabId = 'assessments' | 'students';
+type TabId = 'resources' | 'assessments' | 'students';
 
 function StudentsTab({ classId }: { classId: number }) {
   const query = useClassStudents(classId);
@@ -52,7 +53,10 @@ function ClassBody({ item, role }: { item: ClassSummary; role: 'teacher' | 'stud
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const tabs: TabItem<TabId>[] = [{ id: 'assessments', label: 'Assessments' }];
+  const tabs: TabItem<TabId>[] = [
+    { id: 'resources', label: 'Resources' },
+    { id: 'assessments', label: 'Assessments' },
+  ];
   if (role === 'teacher') tabs.push({ id: 'students', label: 'Students' });
 
   const requested = searchParams.get('tab');
@@ -71,6 +75,7 @@ function ClassBody({ item, role }: { item: ClassSummary; role: 'teacher' | 'stud
         </Alert>
       )}
       <Tabs items={tabs} active={active} onChange={(id) => router.replace(`/classes/${item.id}?tab=${id}`)} />
+      {active === 'resources' && <ResourcesTab classId={item.id} role={role} archived={item.status === 'archived'} />}
       {active === 'assessments' &&
         (role === 'teacher' ? <TeacherAssessmentTable classId={item.id} showCreate={item.status === 'active'} /> : <StudentAssessmentList classId={item.id} />)}
       {active === 'students' && <StudentsTab classId={item.id} />}
