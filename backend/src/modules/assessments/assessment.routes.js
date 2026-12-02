@@ -1,7 +1,7 @@
 /**
  * Assessment engine and grading routes - owned by Morando Edwards (Design Spec components
- * 5 and 7). Tests, attempts, exceptions and participation results are live.
- * The grading routes still answer 501 NOT_IMPLEMENTED until the grading phase.
+ * 5 and 7). Tests, attempts, exceptions and participation results are live; marking and
+ * the gradebook are in modules/grading. Reports still answer 501 NOT_IMPLEMENTED.
  */
 import { Router } from 'express';
 import { NotImplementedError } from '../../lib/errors.js';
@@ -98,14 +98,7 @@ assessmentRouter.post(
   controller.submitAttempt,
 );
 
-// Component 7 - Grading, Gradebook & Reports
-assessmentRouter.get('/grading/queue', placeholder('Grading queue'));
-assessmentRouter.put('/grades/:id', placeholder('Entering grades'));
-assessmentRouter.patch('/grades/:id', placeholder('Changing grades'));
-assessmentRouter.post('/grades/publish', placeholder('Publishing grades'));
-assessmentRouter.get('/classes/:classId/gradebook', placeholder('Class gradebook'));
-assessmentRouter.post('/classes/:classId/grades/manual', placeholder('Manual grade entry'));
-assessmentRouter.get('/me/grades', placeholder('Student grades'));
+// Component 7 - Reports (grading lives in modules/grading)
 assessmentRouter.post('/reports/preview', placeholder('Report preview'));
 assessmentRouter.post('/reports/pdf', placeholder('Report PDF'));
 

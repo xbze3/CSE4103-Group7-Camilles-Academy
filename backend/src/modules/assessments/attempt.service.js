@@ -15,6 +15,7 @@ import { ROLES } from '../access/roles.js';
 import { ACTIVITY, record as recordActivity } from '../activity/activity.service.js';
 import { AUDIT_EVENTS, record as recordAudit } from '../audit/audit.service.js';
 import * as enrollmentModel from '../enrollments/enrollment.model.js';
+import * as gradingService from '../grading/grading.service.js';
 import { loadForTeacher } from './assessment.access.js';
 import * as assessmentModel from './assessment.model.js';
 import * as attemptModel from './attempt.model.js';
@@ -193,7 +194,7 @@ export async function listResults(actor, testId) {
     await closeExpired({ testId: loaded.test.id }, trx);
     return loaded.test;
   });
-  const [students, attempts, exceptions] = await Promise.all([
+  const [students, attempts, exceptions, grades] = await Promise.all([
     db('enrollments')
       .join('users', 'users.id', 'enrollments.student_id')
       .where({ 'enrollments.class_id': test.class_id, 'enrollments.status': 'active' })
@@ -201,7 +202,9 @@ export async function listResults(actor, testId) {
       .select('users.id', 'users.name', 'users.user_code'),
     attemptModel.listForTest(test.id),
     attemptModel.listExceptions(test.id),
+    db('grades').where({ test_id: test.id }).select('attempt_id', 'status', 'marks', 'max_marks'),
   ]);
+  const gradeByAttempt = new Map(grades.map((grade) => [grade.attempt_id, grade]));
   const exceptionByStudent = new Map(exceptions.map((row) => [row.student_id, attemptModel.toException(row)]));
 
   const rows = students.map((student) => {
@@ -212,7 +215,15 @@ export async function listResults(actor, testId) {
     return {
       student: { id: student.id, name: student.name, userCode: student.user_code },
       participation,
-      attempts: own.map(toAttemptSummary),
+      attempts: own.map((attempt) => {
+        const grade = gradeByAttempt.get(attempt.id);
+        return {
+          ...toAttemptSummary(attempt),
+          grade: grade
+            ? { status: grade.status, marks: grade.marks == null ? null : Number(grade.marks), maxMarks: Number(grade.max_marks) }
+            : null,
+        };
+      }),
       exception: exceptionByStudent.get(student.id) ?? null,
     };
   });
@@ -316,6 +327,7 @@ async function closeAttempt(trx, attempt, reason) {
     recordId: attempt.id,
     at: submittedAt,
   });
+  await gradingService.markOnSubmit(trx, closed, test);
   return closed;
 }
 
@@ -341,10 +353,11 @@ function toAttemptSummary(attempt) {
  * option order. Answer keys are never included here.
  */
 async function toAttemptView(attempt, user) {
-  const [testRow, questions, responses] = await Promise.all([
+  const [testRow, questions, responses, marking] = await Promise.all([
     assessmentModel.findById(attempt.test_id),
     questionsById(attempt, db),
     attemptModel.responsesFor(attempt.id),
+    gradingService.markingFor(attempt, user),
   ]);
   const saved = new Map(responses.map((row) => [row.question_id, row]));
   const order = attemptModel.parseJson(attempt.question_order);
@@ -375,9 +388,27 @@ async function toAttemptView(attempt, user) {
         const byId = new Map(question.options.map((option) => [option.id, option]));
         item.options = entry.optionIds.map((id) => ({ id, text: byId.get(id).text }));
       }
+      if (marking.visible) {
+        item.marking = {
+          marks: response?.marks_awarded == null ? null : Number(response.marks_awarded),
+          autoMarked: Boolean(response?.auto_marked),
+          feedback: response?.feedback ?? null,
+          correctAnswer:
+            question.type === 'multiple_choice'
+              ? (question.options.find((option) => option.correct)?.id ?? null)
+              : question.type === 'true_false'
+                ? question.correctAnswer
+                : null,
+        };
+      }
       return item;
     }),
   };
-  if (user.role !== ROLES.STUDENT) view.studentId = attempt.student_id;
+  view.grade = marking.grade;
+  if (user.role !== ROLES.STUDENT) {
+    const student = await db('users').where({ id: attempt.student_id }).first('id', 'name', 'user_code');
+    view.studentId = student.id;
+    view.student = { id: student.id, name: student.name, userCode: student.user_code };
+  }
   return view;
 }
