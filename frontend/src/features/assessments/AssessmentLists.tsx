@@ -11,6 +11,7 @@ import { Card } from '@/components/ui/Layout';
 import { Table, TBody, Td, Th, THead } from '@/components/ui/Table';
 import { formatDateTime } from '@/lib/format';
 import type { AssessmentSummary, AssessmentStatus, Availability } from '@/lib/api/types';
+import { StartTest } from '@/features/attempts/StartTest';
 import { useClassAssessments, useMyAssessments } from './api';
 import { AvailabilityBadge, StatusBadge } from './badges';
 
@@ -107,13 +108,13 @@ export function StudentAssessmentCard({ item }: { item: AssessmentSummary }) {
         </div>
         <div>
           <dt className="inline text-slate-500">Attempts: </dt>
-          <dd className="inline">{item.attemptLimit}</dd>
+          <dd className="inline">{item.myAttempts?.attemptLimit ?? item.attemptLimit}</dd>
         </div>
       </dl>
       <p className="mt-2 text-xs text-slate-500">
         {item.questionCount} questions · {item.totalMarks} marks
-        {item.availability === 'open' && ' · You will be able to start this test once online test-taking is switched on.'}
       </p>
+      <StartTest item={item} />
     </Card>
   );
 }

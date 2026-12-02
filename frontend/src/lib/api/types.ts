@@ -179,9 +179,12 @@ export interface AssessmentSummary {
   class: { id: number; code: string; name: string; campusId: number };
   timeLimitMinutes: number | null;
   attemptLimit: number;
+  shuffleQuestions?: boolean;
   opensAt: string | null;
   closesAt: string | null;
   availability: Availability | null;
+  /** Students only: their own attempts at this test. */
+  myAttempts?: MyAttempts;
   questionCount: number;
   totalMarks: number;
   status?: AssessmentStatus;
@@ -195,4 +198,55 @@ export interface AssessmentSummary {
 export interface Assessment extends AssessmentSummary {
   status: AssessmentStatus;
   questions: Question[];
+}
+
+export type AttemptStatus = 'in_progress' | 'submitted';
+export type SubmitReason = 'student' | 'time_expired' | 'test_closed';
+
+export interface AttemptSummary {
+  id: number;
+  attemptNumber: number;
+  status: AttemptStatus;
+  startedAt: string;
+  deadlineAt: string;
+  submittedAt: string | null;
+  submitReason: SubmitReason | null;
+}
+
+/** A student's standing on one test. The window and limit include any exception they were granted. */
+export interface MyAttempts {
+  attemptsUsed: number;
+  attemptLimit: number;
+  opensAt: string;
+  closesAt: string;
+  inProgressAttemptId: number | null;
+  attempts: AttemptSummary[];
+}
+
+/** Multiple choice: option id; true/false: boolean; short answer: text. */
+export type AnswerValue = number | boolean | string | null;
+
+export interface AttemptQuestion {
+  id: number;
+  number: number;
+  type: QuestionType;
+  prompt: string;
+  maxMarks: number | null;
+  options?: { id: number; text: string }[];
+  answer: AnswerValue;
+  savedAt: string | null;
+}
+
+export interface Attempt extends AttemptSummary {
+  /** The server clock when this was sent, so the timer is right even if the device clock is not. */
+  serverNow: string;
+  assessment: {
+    id: number;
+    title: string;
+    instructions: string | null;
+    timeLimitMinutes: number | null;
+    class: { id: number; code: string; name: string };
+  };
+  questions: AttemptQuestion[];
+  studentId?: number;
 }

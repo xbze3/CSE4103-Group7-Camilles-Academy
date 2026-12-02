@@ -7,6 +7,7 @@ export interface AssessmentForm {
   instructions: string;
   timeLimit: string;
   attemptLimit: string;
+  shuffleQuestions: boolean;
   opensAt: string;
   closesAt: string;
   questions: Question[];
@@ -17,13 +18,14 @@ export interface AssessmentPayload {
   instructions: string | null;
   timeLimitMinutes: number | null;
   attemptLimit?: number;
+  shuffleQuestions: boolean;
   opensAt: string | null;
   closesAt: string | null;
   questions: Question[];
 }
 
 export function emptyForm(): AssessmentForm {
-  return { title: '', instructions: '', timeLimit: '', attemptLimit: '', opensAt: '', closesAt: '', questions: [] };
+  return { title: '', instructions: '', timeLimit: '', attemptLimit: '', shuffleQuestions: false, opensAt: '', closesAt: '', questions: [] };
 }
 
 export function formFromAssessment(assessment: Assessment): AssessmentForm {
@@ -32,6 +34,7 @@ export function formFromAssessment(assessment: Assessment): AssessmentForm {
     instructions: assessment.instructions ?? '',
     timeLimit: assessment.timeLimitMinutes ? String(assessment.timeLimitMinutes) : '',
     attemptLimit: String(assessment.attemptLimit),
+    shuffleQuestions: assessment.shuffleQuestions ?? false,
     opensAt: fromIsoToLocalInput(assessment.opensAt),
     closesAt: fromIsoToLocalInput(assessment.closesAt),
     questions: assessment.questions ?? [],
@@ -54,6 +57,7 @@ export function buildAssessmentPayload(form: AssessmentForm): AssessmentPayload 
     title: form.title.trim(),
     instructions: form.instructions.trim() || null,
     timeLimitMinutes: form.timeLimit.trim() ? Number(form.timeLimit) : null,
+    shuffleQuestions: form.shuffleQuestions,
     opensAt: form.opensAt ? toOffsetIso(form.opensAt) : null,
     closesAt: form.closesAt ? toOffsetIso(form.closesAt) : null,
     questions: form.questions.map(cleanQuestion),

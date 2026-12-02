@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { useMessages } from '@/components/Messages';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Feedback';
-import { TextAreaField, TextField } from '@/components/ui/Form';
+import { CheckboxField, TextAreaField, TextField } from '@/components/ui/Form';
 import { Card, CardHeader } from '@/components/ui/Layout';
 import { Modal } from '@/components/ui/Modal';
 import { errorDetails, errorMessage } from '@/lib/api/client';
@@ -162,6 +162,14 @@ export function AssessmentBuilder({ classId, assessment }: { classId: number; as
           <TextField label="Attempts allowed" type="number" min={1} max={10} value={form.attemptLimit} disabled={lockAll} onChange={(e) => set('attemptLimit', e.target.value)} hint="Leave empty to use the academy default." />
           <TextField label="Opens" type="datetime-local" value={form.opensAt} disabled={lockQuestions} onChange={(e) => set('opensAt', e.target.value)} hint="Leave empty to open as soon as it is published." />
           <TextField label="Closes" type="datetime-local" value={form.closesAt} disabled={lockAll} onChange={(e) => set('closesAt', e.target.value)} hint="Required to publish." />
+          <CheckboxField
+            className="sm:col-span-2"
+            label="Shuffle questions"
+            hint="Each student sees the questions, and the options of multiple-choice questions, in a different order."
+            checked={form.shuffleQuestions}
+            disabled={lockAll}
+            onChange={(e) => set('shuffleQuestions', e.target.checked)}
+          />
         </div>
       </Card>
 

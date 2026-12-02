@@ -30,6 +30,7 @@ const ROLE_PREFIXES = new Set<string>(['admin', 'teacher', 'student', 'parent'])
 const SHARED_ROUTES: Record<string, Role[]> = {
   classes: ['teacher', 'student'],
   assessments: ['teacher', 'student'],
+  attempts: ['teacher', 'student'],
   assignments: ['teacher', 'student'],
   grades: ['student'],
 };
