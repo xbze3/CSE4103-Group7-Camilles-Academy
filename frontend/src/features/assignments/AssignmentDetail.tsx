@@ -87,7 +87,9 @@ function Detail({ assignment, classId, className, teacherId }: { assignment: Ass
       <DemoNotice area="assignments" />
       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-slate-600">
         <Badge tone={assignment.status === 'published' ? 'green' : 'gray'}>{assignment.status === 'published' ? 'Published' : 'Draft'}</Badge>
-        <span>{assignment.allowLate ? 'Late work accepted' : 'No late work'}</span>, <span>{assignment.allowResubmission ? 'Resubmission allowed' : 'No resubmission'}</span>
+        <span>
+          {assignment.allowLate ? 'Late work accepted' : 'No late work'}, {assignment.allowResubmission ? 'resubmission allowed' : 'no resubmission'}.
+        </span>
       </div>
       {assignment.instructions && <p className="mb-6 max-w-3xl whitespace-pre-line text-sm text-slate-700">{assignment.instructions}</p>}
 
@@ -126,7 +128,7 @@ function Detail({ assignment, classId, className, teacherId }: { assignment: Ass
                 <Td>
                   <SubmissionStatusBadge status={status} />
                 </Td>
-                <Td>{submission ? formatDateTime(submission.submittedAt) : '—'}</Td>
+                <Td>{submission ? formatDateTime(submission.submittedAt) : <span className="text-slate-400">Not yet</span>}</Td>
                 <Td>
                   {submission ? (
                     <span>
@@ -134,7 +136,7 @@ function Detail({ assignment, classId, className, teacherId }: { assignment: Ass
                       {submission.version > 1 && <span className="text-xs text-slate-500"> (version {submission.version})</span>}
                     </span>
                   ) : (
-                    '—'
+                    <span className="text-slate-400">None</span>
                   )}
                 </Td>
                 <Td>
@@ -143,7 +145,7 @@ function Detail({ assignment, classId, className, teacherId }: { assignment: Ass
                       {submission.marks} / {assignment.maxMarks} <Badge tone={submission.released ? 'green' : 'amber'}>{submission.released ? 'Released' : 'Draft'}</Badge>
                     </span>
                   ) : (
-                    '—'
+                    <span className="text-slate-400">None</span>
                   )}
                 </Td>
                 <Td className="text-right">

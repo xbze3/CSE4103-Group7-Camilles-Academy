@@ -1,4 +1,5 @@
-const DASH = '—';
+/** Shown where a date or value is missing. */
+const MISSING = 'Not set';
 
 function parse(iso: string | null | undefined): Date | null {
   if (!iso) return null;
@@ -8,13 +9,13 @@ function parse(iso: string | null | undefined): Date | null {
 
 export function formatDateTime(iso: string | null | undefined): string {
   const date = parse(iso);
-  if (!date) return DASH;
+  if (!date) return MISSING;
   return date.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 export function formatDate(iso: string | null | undefined): string {
   const date = parse(iso);
-  if (!date) return DASH;
+  if (!date) return MISSING;
   return date.toLocaleDateString('en-GB', { dateStyle: 'medium' });
 }
 
@@ -40,7 +41,7 @@ export function fileSize(bytes: number): string {
 /** "in 3 days", "2 hours ago": short relative time for deadlines. */
 export function relativeTime(iso: string | null | undefined, now: Date = new Date()): string {
   const date = parse(iso);
-  if (!date) return DASH;
+  if (!date) return MISSING;
   const diffMs = date.getTime() - now.getTime();
   const abs = Math.abs(diffMs);
   const minute = 60_000;

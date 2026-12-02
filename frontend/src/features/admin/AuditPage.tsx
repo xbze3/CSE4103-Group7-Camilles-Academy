@@ -90,7 +90,7 @@ export function AuditPage() {
                         <Td className="font-mono text-xs">{entry.eventType}</Td>
                         <Td>{entry.actor ? `${entry.actor.name} (${entry.actor.userCode})` : 'Not signed in'}</Td>
                         <Td>
-                          {entry.recordType ? `${entry.recordType} ${entry.recordId ?? ''}` : '—'}
+                          {entry.recordType ? `${entry.recordType} ${entry.recordId ?? ''}` : 'None'}
                         </Td>
                       </tr>
                       {open === entry.id && (

@@ -21,7 +21,7 @@ describe('format helpers', () => {
   });
 
   it('returns a dash for a missing date', () => {
-    expect(formatDateTime(null)).toBe('—');
-    expect(formatDateTime('not a date')).toBe('—');
+    expect(formatDateTime(null)).toBe('Not set');
+    expect(formatDateTime('not a date')).toBe('Not set');
   });
 });
