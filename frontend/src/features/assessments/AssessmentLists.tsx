@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Plus } from 'lucide-react';
+import { ClipboardList, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { QueryBoundary } from '@/components/QueryBoundary';
 import { buttonClass } from '@/components/ui/Button';
@@ -37,7 +37,7 @@ export function TeacherAssessmentTable({ classId, showCreate = true }: { classId
       <QueryBoundary query={query}>
         {(items) =>
           items.length === 0 ? (
-            <EmptyState title="No tests yet">Create a test, save it as a draft, then publish it when it is ready.</EmptyState>
+            <EmptyState icon={ClipboardList} title="No tests yet">Create a test, save it as a draft, then publish it when it is ready.</EmptyState>
           ) : (
             <Table>
               <THead>
@@ -81,7 +81,7 @@ export function TeacherAssessmentTable({ classId, showCreate = true }: { classId
 
 export function StudentAssessmentCard({ item }: { item: AssessmentSummary }) {
   return (
-    <Card className="p-4">
+    <Card className="p-4 transition-shadow hover:shadow-lift">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-semibold text-slate-900">{item.title}</h3>
@@ -134,7 +134,7 @@ export function StudentAssessmentList({ classId }: { classId?: number }) {
       <QueryBoundary query={query}>
         {(items) => {
           const visible = classId ? items.filter((item) => item.class.id === classId) : items;
-          if (visible.length === 0) return <EmptyState title="No tests to show">Tests your teachers publish will appear here.</EmptyState>;
+          if (visible.length === 0) return <EmptyState icon={ClipboardList} title="No tests to show">Tests your teachers publish will appear here.</EmptyState>;
           return (
             <div className="space-y-3">
               {visible.map((item) => (

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { BookOpen, GraduationCap, UserCheck, Users } from 'lucide-react';
 import { QueryBoundary } from '@/components/QueryBoundary';
 import { Card, CardHeader, PageHeader, StatCard } from '@/components/ui/Layout';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -10,10 +11,10 @@ import { useActivity, useAdminOverview, useCampuses } from './api';
 function CountsGrid({ counts }: { counts: CampusCounts }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <StatCard label="Students" value={counts.students} href="/admin/users" />
-      <StatCard label="Teachers" value={counts.teachers} href="/admin/users" />
-      <StatCard label="Active classes" value={counts.activeClasses} href="/admin/classes" />
-      <StatCard label="Active enrolments" value={counts.activeEnrollments} href="/admin/enrollments" />
+      <StatCard label="Students" value={counts.students} href="/admin/users" icon={GraduationCap} />
+      <StatCard label="Teachers" value={counts.teachers} href="/admin/users" icon={Users} />
+      <StatCard label="Active classes" value={counts.activeClasses} href="/admin/classes" icon={BookOpen} />
+      <StatCard label="Active enrolments" value={counts.activeEnrollments} href="/admin/enrollments" icon={UserCheck} />
     </div>
   );
 }

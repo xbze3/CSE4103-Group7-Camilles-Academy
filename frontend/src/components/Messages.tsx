@@ -44,7 +44,7 @@ export function MessagesProvider({ children }: { children: React.ReactNode }) {
       {children}
       <div className="pointer-events-none fixed right-0 top-16 z-50 flex w-full max-w-sm flex-col gap-2 px-4" aria-live="polite">
         {messages.map((message) => (
-          <div key={message.id} className="pointer-events-auto relative shadow-md">
+          <div key={message.id} className="slide-in-right pointer-events-auto relative rounded-lg shadow-lift">
             <Alert tone={message.tone}>{message.text}</Alert>
             <button
               type="button"

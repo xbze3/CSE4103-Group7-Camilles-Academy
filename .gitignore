@@ -27,4 +27,4 @@ uploads/
 .DS_Store
 Thumbs.db
 
-# Local agent settings
+.mcp.json

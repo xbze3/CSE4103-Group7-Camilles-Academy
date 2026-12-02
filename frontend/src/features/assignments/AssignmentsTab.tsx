@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Plus, Upload } from 'lucide-react';
+import { FileText, Plus, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { DemoNotice } from '@/components/DemoNotice';
 import { QueryBoundary } from '@/components/QueryBoundary';
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { Alert, Badge, EmptyState, LoadingBlock } from '@/components/ui/Feedback';
 import { Card } from '@/components/ui/Layout';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { cn } from '@/lib/cn';
 import { canSubmit, submissionStatus, type Assignment } from '@/lib/contracts/assignments';
 import { fileSize, formatDateTime, relativeTime } from '@/lib/format';
 import { useNow } from '@/lib/useNow';
@@ -20,9 +21,12 @@ import { SubmitDialog } from './SubmitDialog';
 function TeacherRow({ assignment, classId }: { assignment: Assignment; classId: number }) {
   return (
     <li>
-      <Link href={`/classes/${classId}/assignments/${assignment.id}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50">
-        <div className="min-w-0">
-          <p className="font-medium text-brand-700">{assignment.title}</p>
+      <Link href={`/classes/${classId}/assignments/${assignment.id}`} className="group flex flex-wrap items-center gap-3 px-4 py-3 transition-colors hover:bg-brand-50/50">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700 transition-colors group-hover:bg-brand-100">
+          <FileText className="size-5" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-medium text-brand-700 group-hover:underline">{assignment.title}</p>
           <p className="text-xs text-slate-500">
             Due {formatDateTime(assignment.dueAt)} · {assignment.maxMarks} marks · {assignment.allowLate ? 'late work accepted' : 'no late work'} ·{' '}
             {assignment.allowResubmission ? 'resubmission allowed' : 'no resubmission'}
@@ -33,6 +37,13 @@ function TeacherRow({ assignment, classId }: { assignment: Assignment; classId: 
     </li>
   );
 }
+
+const ACCENT = {
+  pending: 'border-l-slate-300',
+  submitted: 'border-l-green-500',
+  late: 'border-l-amber-500',
+  missing: 'border-l-red-500',
+} as const;
 
 function StudentCard({ assignment, actor }: { assignment: Assignment; actor: { id: number; name: string } }) {
   const now = useNow();
@@ -47,7 +58,7 @@ function StudentCard({ assignment, actor }: { assignment: Assignment; actor: { i
   const check = canSubmit(assignment, submission, now);
 
   return (
-    <Card className="p-4">
+    <Card className={cn('border-l-4 p-4 transition-shadow hover:shadow-lift', ACCENT[status])}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-semibold text-slate-900">{assignment.title}</h3>
@@ -118,7 +129,7 @@ export function AssignmentsTab({ classId, className, role, archived = false }: {
       <QueryBoundary query={query}>
         {(items) => {
           if (items.length === 0) {
-            return <EmptyState title="No assignments yet">{teacher ? 'Create an assignment with a deadline and maximum marks.' : 'Assignments your teacher posts will appear here.'}</EmptyState>;
+            return <EmptyState icon={FileText} title="No assignments yet">{teacher ? 'Create an assignment with a deadline and maximum marks.' : 'Assignments your teacher posts will appear here.'}</EmptyState>;
           }
           if (teacher) {
             return (

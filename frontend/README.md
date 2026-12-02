@@ -13,7 +13,8 @@ npm install
 npm run dev        # http://localhost:3000
 ```
 
-Sign in with a demo account from the root README (password `Demo#2026`), for example `shondell.williams@camilles.test` (teacher) or `kezia.franklin@camilles.test` (student).
+Sign in with a demo account (password `Demo#2026`), for example `shondell.williams@camilles.test` (teacher) or `kezia.franklin@camilles.test` (student).
+Every seeded user, with their class and guardian links, is listed in [`DEMO_ACCOUNTS.md`](DEMO_ACCOUNTS.md).
 
 | Script | What it does |
 | --- | --- |
@@ -28,6 +29,12 @@ Sign in with a demo account from the root README (password `Demo#2026`), for exa
 The API sets an httpOnly session cookie, so the browser must call it same-origin.
 `next.config.ts` forwards every `/api/*` request to the backend (default `http://localhost:4000`).
 To use another address, set `BACKEND_URL` (see `.env.example`); no CORS setup is needed.
+
+## Look and feel
+
+The layout follows Moodle's Boost theme and keeps the academy's blue scheme: a top bar with a collapsible drawer and an account menu (change password, log out), course cards with coloured banners, a course page with a banner and secondary tabs, and a dashboard with a Timeline of what is due next.
+Buttons, cards, tables, dialogs and toasts react to hover, focus and press; loading shows placeholders instead of spinners; empty states say what to do next; and the layout adapts to tablets and phones (the drawer becomes a slide-in menu and dialogs sit at the bottom).
+Shared pieces live in `src/components/ui/`, and colours and motion are defined once in `src/app/globals.css`.
 
 ## What is built
 

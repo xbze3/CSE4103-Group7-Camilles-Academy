@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
 import type { Assignment, AssignmentInput, StudentGrade, Submission } from '@/lib/contracts/assignments';
 import { demoAssignments } from '@/lib/demo/assignments';
@@ -27,6 +27,26 @@ export function useAssignments(classId: number, className: string, teacher: bool
         { probe: 'GET /classes/:classId/assignments' },
       ),
   });
+}
+
+/** Assignments of several classes at once (dashboard timelines). Shares the cache with useAssignments. */
+export function useAssignmentsForClasses(classes: { id: number; name: string }[], teacher: boolean) {
+  const results = useQueries({
+    queries: classes.map((item) => ({
+      queryKey: assignmentKeys.list(item.id, teacher),
+      queryFn: () =>
+        withFallback(
+          'assignments',
+          async () => (await api<Assignment[]>(`/classes/${item.id}/assignments`)).data,
+          () => demoAssignments.list(item.id, item.name, { includeDrafts: teacher }),
+          { probe: 'GET /classes/:classId/assignments' },
+        ),
+    })),
+  });
+  return {
+    isPending: results.some((result) => result.isPending),
+    items: results.flatMap((result, index) => (result.data ?? []).map((assignment) => ({ assignment, className: classes[index].name }))),
+  };
 }
 
 export function useSubmissions(assignmentId: number, viewer: Viewer) {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { Download, ExternalLink, FileImage, FileText, FolderCog, Link2, Pencil, Plus, Replace, Search, Trash2, Upload } from 'lucide-react';
+import { Download, ExternalLink, FileImage, FileText, FolderCog, FolderOpen, Link2, Pencil, Plus, Replace, Search, Trash2, Upload } from 'lucide-react';
 import { useDeferredValue, useRef, useState } from 'react';
 import { DemoNotice } from '@/components/DemoNotice';
 import { useMessages } from '@/components/Messages';
@@ -20,9 +20,23 @@ import { ResourceForm, type ResourceFormMode } from './ResourceForm';
 
 type GroupBy = 'category' | 'week';
 
+/** Each kind of resource gets its own tint, as Moodle does, so a long list is easy to scan. */
 function ResourceIcon({ resource }: { resource: Resource }) {
-  if (resource.kind === 'link') return <Link2 className="size-5" aria-hidden />;
-  return /\.(jpe?g|png)$/i.test(resource.fileName ?? '') ? <FileImage className="size-5" aria-hidden /> : <FileText className="size-5" aria-hidden />;
+  const name = (resource.fileName ?? '').toLowerCase();
+  let tint = 'bg-brand-50 text-brand-700';
+  let icon = <FileText className="size-5" aria-hidden />;
+  if (resource.kind === 'link') {
+    tint = 'bg-indigo-50 text-indigo-700';
+    icon = <Link2 className="size-5" aria-hidden />;
+  } else if (/\.(jpe?g|png)$/.test(name)) {
+    tint = 'bg-emerald-50 text-emerald-700';
+    icon = <FileImage className="size-5" aria-hidden />;
+  } else if (name.endsWith('.pdf')) {
+    tint = 'bg-red-50 text-red-700';
+  } else if (name.endsWith('.pptx')) {
+    tint = 'bg-orange-50 text-orange-700';
+  }
+  return <span className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${tint}`}>{icon}</span>;
 }
 
 function ResourceRow({
@@ -42,10 +56,8 @@ function ResourceRow({
 }) {
   const picker = useRef<HTMLInputElement>(null);
   return (
-    <li className="flex flex-wrap items-center gap-3 px-4 py-3">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-brand-50 text-brand-700">
-        <ResourceIcon resource={resource} />
-      </span>
+    <li className="flex flex-wrap items-center gap-3 px-4 py-3 transition-colors hover:bg-slate-50/80">
+      <ResourceIcon resource={resource} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <p className="font-medium text-slate-900">{resource.title}</p>
@@ -186,7 +198,7 @@ export function ResourcesTab({ classId, role, archived = false }: { classId: num
         {(items) => {
           if (items.length === 0) {
             return (
-              <EmptyState title={q || categoryId ? 'No resources match' : 'No resources yet'}>
+              <EmptyState icon={FolderOpen} title={q || categoryId ? 'No resources match' : 'No resources yet'}>
                 {q || categoryId ? 'Try a different search or category.' : teacher ? 'Upload notes, worksheets or past papers, or add a link.' : 'Resources your teacher shares will appear here.'}
               </EmptyState>
             );
@@ -194,8 +206,8 @@ export function ResourcesTab({ classId, role, archived = false }: { classId: num
           return (
             <div className="space-y-4">
               {groupResources(items, categories.data ?? [], groupBy).map((group) => (
-                <section key={group.key} className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-                  <h3 className="border-b border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-700">
+                <section key={group.key} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card">
+                  <h3 className="border-b border-slate-200 bg-slate-50/80 px-4 py-2.5 text-sm font-semibold text-slate-700">
                     {group.title} <span className="font-normal text-slate-500">({group.items.length})</span>
                   </h3>
                   <ul className="divide-y divide-slate-100">

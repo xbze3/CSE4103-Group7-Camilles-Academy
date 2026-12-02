@@ -2,7 +2,7 @@ import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttribu
 import { cn } from '@/lib/cn';
 
 const baseControl =
-  'rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 disabled:bg-slate-100 disabled:text-slate-500 aria-[invalid=true]:border-red-500';
+  'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm transition-colors placeholder:text-slate-400 hover:border-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-red-100 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-brand-700 hover:file:bg-brand-100';
 
 export const controlClass = `block w-full ${baseControl}`;
 const filterClass = `block ${baseControl}`;
@@ -92,8 +92,8 @@ export function CheckboxField({
   const id = useId();
   return (
     <div className={cn('flex items-start gap-2', className)}>
-      <input id={id} type="checkbox" className="mt-1 size-4 rounded border-slate-300 text-brand-600" {...rest} />
-      <label htmlFor={id} className="text-sm text-slate-800">
+      <input id={id} type="checkbox" className="mt-0.5 size-4 cursor-pointer rounded border-slate-300 text-brand-600 accent-brand-600" {...rest} />
+      <label htmlFor={id} className="cursor-pointer text-sm text-slate-800">
         {label}
         {hint && <span className="block text-xs text-slate-500">{hint}</span>}
       </label>

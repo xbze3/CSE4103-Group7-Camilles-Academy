@@ -54,6 +54,7 @@ function buildUrl(path: string, query?: RequestOptions['query']): string {
 }
 
 const GENERIC_MESSAGE = 'Something went wrong. Please try again.';
+const UNREACHABLE_MESSAGE = 'The backend server is not responding. Make sure it is running, then try again.';
 
 /** The single door to the backend: same-origin, cookie session, envelopes unwrapped. */
 export async function api<T = unknown>(path: string, options: RequestOptions = {}): Promise<ApiResult<T>> {
@@ -95,7 +96,11 @@ export async function api<T = unknown>(path: string, options: RequestOptions = {
 
   if (!response.ok) {
     const failure = payload?.error;
-    if (!failure) throw new ApiError(response.status, 'UNEXPECTED_RESPONSE', GENERIC_MESSAGE, undefined, undefined, endpoint);
+    if (!failure) {
+      // The backend always answers errors as JSON. A plain 5xx page means the proxy could not reach it.
+      if (response.status >= 500) throw new ApiError(response.status, 'BACKEND_UNREACHABLE', UNREACHABLE_MESSAGE, undefined, undefined, endpoint);
+      throw new ApiError(response.status, 'UNEXPECTED_RESPONSE', GENERIC_MESSAGE, undefined, undefined, endpoint);
+    }
     const error = new ApiError(response.status, failure.code, failure.message || GENERIC_MESSAGE, failure.details, failure.requestId, endpoint);
     if (!options.skipAuthHandler && authFailureHandler) {
       if (response.status === 401 && failure.code !== 'INVALID_CREDENTIALS') authFailureHandler('expired');

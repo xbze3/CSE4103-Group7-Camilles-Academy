@@ -13,7 +13,7 @@ interface ModalProps {
   wide?: boolean;
 }
 
-/** Native <dialog>: focus is trapped and Escape closes it without extra code. */
+/** Native <dialog>: focus is trapped and Escape closes it without extra code. Sits at the bottom on phones. */
 export function Modal({ open, title, onClose, children, footer, wide }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -31,19 +31,28 @@ export function Modal({ open, title, onClose, children, footer, wide }: ModalPro
       onClick={(event) => {
         if (event.target === ref.current) onClose();
       }}
-      className={cn('m-auto w-[calc(100%-2rem)] rounded-lg p-0 shadow-xl backdrop:bg-slate-900/50', wide ? 'max-w-2xl' : 'max-w-md')}
+      className={cn(
+        'm-auto w-[calc(100%-2rem)] overflow-hidden rounded-2xl p-0 shadow-2xl max-sm:mb-0 max-sm:mt-auto max-sm:w-full max-sm:max-w-full max-sm:rounded-b-none',
+        wide ? 'max-w-2xl' : 'max-w-md',
+      )}
       aria-label={title}
     >
       {open && (
-        <div className="flex max-h-[85vh] flex-col">
-          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
-            <h2 className="font-semibold text-slate-900">{title}</h2>
-            <button type="button" onClick={onClose} className="rounded p-1 text-slate-500 hover:bg-slate-100" aria-label="Close">
+        <div className="flex max-h-[88vh] flex-col">
+          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
+            <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
+              aria-label="Close"
+              title="Close"
+            >
               <X className="size-4" />
             </button>
           </div>
           <div className="overflow-y-auto px-5 py-4">{children}</div>
-          {footer && <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">{footer}</div>}
+          {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">{footer}</div>}
         </div>
       )}
     </dialog>

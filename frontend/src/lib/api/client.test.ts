@@ -74,8 +74,20 @@ describe('api client', () => {
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     await expect(api('/classes')).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
 
+    // The backend always answers with JSON errors, so a plain-text 5xx means the proxy could not reach it.
+    fetchMock.mockResolvedValueOnce(new Response('Internal Server Error', { status: 500 }));
+    await expect(api('/auth/login', { method: 'POST', body: {} })).rejects.toMatchObject({
+      code: 'BACKEND_UNREACHABLE',
+      status: 500,
+      message: expect.stringMatching(/backend.*running/i),
+      endpoint: 'POST /api/auth/login',
+    });
+
     fetchMock.mockResolvedValueOnce(new Response('<html>Bad gateway</html>', { status: 502 }));
-    await expect(api('/classes')).rejects.toMatchObject({ code: 'UNEXPECTED_RESPONSE', status: 502 });
+    await expect(api('/classes')).rejects.toMatchObject({ code: 'BACKEND_UNREACHABLE', status: 502 });
+
+    fetchMock.mockResolvedValueOnce(new Response('oops', { status: 400 }));
+    await expect(api('/classes')).rejects.toMatchObject({ code: 'UNEXPECTED_RESPONSE', status: 400 });
   });
 
   it('sends FormData without forcing a JSON content type', async () => {
