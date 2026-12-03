@@ -58,6 +58,11 @@ export const PERMISSIONS = Object.freeze({
   'grading:manage': { roles: [TEACHER] },
   'me:grades': { roles: [STUDENT] },
   'results:read': { roles: [ADMIN, TEACHER, PARENT] },
+  'reports:generate': { roles: [ADMIN, TEACHER, STUDENT, PARENT] },
+
+  // Component 8 - announcements and notifications
+  'announcements:read': { roles: [ADMIN, TEACHER, STUDENT, PARENT] },
+  'announcements:manage': { roles: [ADMIN, TEACHER] },
 });
 
 export function hasPermission(user, permissionName) {

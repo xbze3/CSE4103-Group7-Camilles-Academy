@@ -94,6 +94,16 @@ function matrix() {
     ['GET /api/submissions/:id/download', [...ADMINS, 'teacher', 'student'], (a) => a.get('/api/submissions/999999/download')],
     ['PUT /api/submissions/:id/grade', ['teacher'], (a) => a.put('/api/submissions/999999/grade').send({})],
     ['POST /api/assignments/:id/grades/release', ['teacher'], (a) => a.post('/api/assignments/999999/grades/release')],
+    ['POST /api/reports/preview', ROLES, (a) => a.post('/api/reports/preview').send({})],
+    ['POST /api/reports/pdf', ROLES, (a) => a.post('/api/reports/pdf').send({})],
+    ['GET /api/announcements', ROLES, (a) => a.get('/api/announcements')],
+    ['GET /api/announcements/managed', [...ADMINS, 'teacher'], (a) => a.get('/api/announcements/managed')],
+    ['POST /api/announcements', [...ADMINS, 'teacher'], (a) => a.post('/api/announcements').send({})],
+    ['PATCH /api/announcements/:id', [...ADMINS, 'teacher'], (a) => a.patch('/api/announcements/999999').send({})],
+    ['DELETE /api/announcements/:id', [...ADMINS, 'teacher'], (a) => a.delete('/api/announcements/999999')],
+    ['POST /api/announcements/:id/read', ROLES, (a) => a.post('/api/announcements/999999/read')],
+    ['GET /api/me/notifications', ROLES, (a) => a.get('/api/me/notifications')],
+    ['POST /api/me/notifications/read', ROLES, (a) => a.post('/api/me/notifications/read').send({})],
     ['GET /api/grading/queue', [...ADMINS, 'teacher'], (a) => a.get('/api/grading/queue')],
     ['PUT /api/attempts/:id/marks', ['teacher'], (a) => a.put('/api/attempts/999999/marks').send({})],
     ['POST /api/grades/publish', ['teacher'], (a) => a.post('/api/grades/publish').send({})],
@@ -139,13 +149,5 @@ describe('role permission matrix', () => {
     assert.equal(entry.new_value.code, 'FORBIDDEN');
     const after = await db('audit_logs').where({ event_type: 'ACCESS_DENIED', actor_id: world.users.diamondStudent.id }).count({ n: '*' }).first();
     assert.equal(Number(after.n), Number(before.n) + 1);
-  });
-});
-
-describe('placeholder endpoints', () => {
-  test('reports still answer 501 until they are built', async () => {
-    const res = await agents.teacher.post('/api/reports/preview').send({});
-    assert.equal(res.status, 501);
-    assert.equal(res.body.error.code, 'NOT_IMPLEMENTED');
   });
 });

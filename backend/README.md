@@ -36,7 +36,9 @@ backend/
       classes/                Subject classes and /me/classes
       enrollments/            Enrolment
       guardians/              Verified parent/guardian links
-      assessments/            Online tests, questions, attempts and exceptions; report placeholders
+      assessments/            Online tests, questions, attempts and exceptions
+      reports/                Academic reports: preview and PDF
+      communication/          Announcements and notifications
       grading/                Automatic marking, marking queue, gradebook and released results
       resources/              Resources, categories and downloads
       assignments/            Assignments, submissions, marking and release
@@ -69,7 +71,6 @@ Authorization happens in two places, neither of them in handlers:
 ## Adding a module
 
 This is the path for the assessment, grading, resource and assignment modules.
-The report endpoints in `src/modules/assessments/assessment.routes.js` are the last placeholders; replace them the same way.
 File uploads go through `singleFile()` and `acceptFile()` in `src/lib/uploads.js`.
 
 1. **Schema.** Add a migration in `src/db/migrations` (copy the naming pattern, for example `20261201000001_assessments.js`) that references `subject_classes.id` and `users.id`.

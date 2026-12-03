@@ -12,6 +12,7 @@ import { ROLES } from '../access/roles.js';
 import { assertClassWritable, campusIdsFor, canAccessClass, scopeToAdminCampuses } from '../access/scope.service.js';
 import { AUDIT_EVENTS, record as recordAudit } from '../audit/audit.service.js';
 import * as classModel from '../classes/class.model.js';
+import * as notifications from '../communication/notification.service.js';
 import * as enrollmentModel from '../enrollments/enrollment.model.js';
 import { loadForTeacher } from '../assessments/assessment.access.js';
 import { parseJson } from '../assessments/attempt.model.js';
@@ -191,9 +192,14 @@ export async function publishTestResults(actor, testId, { ip }) {
     const { test, cls } = await loadForTeacher(actor, testId, trx, { forUpdate: true });
     assertClassWritable(cls);
     const now = new Date();
+    const releasing = await trx('grades').where({ test_id: test.id, status: 'marked' }).select('student_id', 'attempt_id');
     const published = await trx('grades')
       .where({ test_id: test.id, status: 'marked' })
       .update({ status: 'published', published_by: actor.id, published_at: now, updated_at: now });
+    await notifications.resultsReleased(
+      trx,
+      releasing.map((grade) => ({ studentId: grade.student_id, title: test.title, studentLink: `/attempts/${grade.attempt_id}` })),
+    );
     const waiting = await trx('grades').where({ test_id: test.id, status: 'needs_marking' }).count('* as n').first();
     if (published > 0) {
       await recordAudit(trx, {
@@ -217,9 +223,14 @@ export async function publishManualResults(actor, classId, title, { ip }) {
     const cls = await classModel.findRawById(classId, trx);
     assertClassWritable(cls);
     const now = new Date();
+    const releasing = await trx('grades').where({ class_id: classId, kind: 'manual', title, status: 'marked' }).pluck('student_id');
     const published = await trx('grades')
       .where({ class_id: classId, kind: 'manual', title, status: 'marked' })
       .update({ status: 'published', published_by: actor.id, published_at: now, updated_at: now });
+    await notifications.resultsReleased(
+      trx,
+      releasing.map((studentId) => ({ studentId, title, studentLink: '/grades' })),
+    );
     if (published > 0) {
       await recordAudit(trx, {
         actorId: actor.id,

@@ -1,10 +1,9 @@
 /**
  * Assessment engine and grading routes - owned by Morando Edwards (Design Spec components
- * 5 and 7). Tests, attempts, exceptions and participation results are live; marking and
- * the gradebook are in modules/grading. Reports still answer 501 NOT_IMPLEMENTED.
+ * 5 and 7). Tests, attempts, exceptions and participation results; marking and the gradebook
+ * are in modules/grading, reports in modules/reports.
  */
 import { Router } from 'express';
-import { NotImplementedError } from '../../lib/errors.js';
 import { authorize } from '../../middleware/authorize.js';
 import { requireClassAccess } from '../../middleware/scope.js';
 import { idParam, validate } from '../../middleware/validate.js';
@@ -20,8 +19,6 @@ import {
   submitAttemptBody,
   updateAssessmentBody,
 } from './assessment.schemas.js';
-
-const OWNER = 'Morando Edwards';
 
 export const assessmentRouter = Router();
 
@@ -97,13 +94,3 @@ assessmentRouter.post(
   validate({ params: idParam, body: submitAttemptBody }),
   controller.submitAttempt,
 );
-
-// Component 7 - Reports (grading lives in modules/grading)
-assessmentRouter.post('/reports/preview', placeholder('Report preview'));
-assessmentRouter.post('/reports/pdf', placeholder('Report PDF'));
-
-function placeholder(area) {
-  return function notImplemented() {
-    throw new NotImplementedError(OWNER, area);
-  };
-}

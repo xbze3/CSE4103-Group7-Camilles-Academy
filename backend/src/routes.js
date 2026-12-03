@@ -9,6 +9,8 @@ import { classRouter } from './modules/classes/class.routes.js';
 import { meRouter } from './modules/classes/me.routes.js';
 import { enrollmentRouter } from './modules/enrollments/enrollment.routes.js';
 import { gradingRouter } from './modules/grading/grading.routes.js';
+import { communicationRouter } from './modules/communication/communication.routes.js';
+import { reportRouter } from './modules/reports/report.routes.js';
 import { guardianLinkRouter } from './modules/guardians/guardianLink.routes.js';
 import { resourceRouter } from './modules/resources/resource.routes.js';
 import { assignmentRouter } from './modules/assignments/assignment.routes.js';
@@ -38,6 +40,8 @@ export function apiRouter() {
   router.use('/parent-links', guardianLinkRouter);
   // Mounted before /me and /classes, which share prefixes with some grading paths.
   router.use(gradingRouter);
+  router.use(reportRouter);
+  router.use(communicationRouter);
   router.use('/me', meRouter);
   router.use('/enrollments', enrollmentRouter);
   // Teammates' placeholder routes are mounted before /classes because some share its prefix.

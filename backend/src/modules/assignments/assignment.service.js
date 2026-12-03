@@ -11,6 +11,7 @@ import { assertClassWritable, canAccessClass } from '../access/scope.service.js'
 import { ACTIVITY, record as recordActivity } from '../activity/activity.service.js';
 import { AUDIT_EVENTS, record as recordAudit } from '../audit/audit.service.js';
 import * as classModel from '../classes/class.model.js';
+import * as notifications from '../communication/notification.service.js';
 import * as enrollmentModel from '../enrollments/enrollment.model.js';
 import { assertValidMarks } from '../grading/grading.rules.js';
 
@@ -251,9 +252,14 @@ export async function releaseMarks(actor, assignmentId, { ip }) {
     const cls = await classModel.findRawById(assignment.class_id, trx);
     assertClassWritable(cls);
     const now = new Date();
+    const releasing = await trx('grades').where({ assignment_id: assignment.id, status: 'marked' }).pluck('student_id');
     const released = await trx('grades')
       .where({ assignment_id: assignment.id, status: 'marked' })
       .update({ status: 'published', published_by: actor.id, published_at: now, updated_at: now });
+    await notifications.resultsReleased(
+      trx,
+      releasing.map((studentId) => ({ studentId, title: assignment.title, studentLink: `/classes/${assignment.class_id}?tab=assignments` })),
+    );
     if (released > 0) {
       await recordAudit(trx, {
         actorId: actor.id,

@@ -10,6 +10,7 @@ import { ROLES } from '../access/roles.js';
 import { assertClassWritable, canAccessClass } from '../access/scope.service.js';
 import { ACTIVITY, record as recordActivity } from '../activity/activity.service.js';
 import * as classModel from '../classes/class.model.js';
+import * as notifications from '../communication/notification.service.js';
 
 export function toResource(row) {
   return {
@@ -80,7 +81,9 @@ export async function createResource(actor, cls, input, file) {
     });
   }
   const [id] = await db('resources').insert(values);
-  return toResource(await db('resources').where({ id }).first());
+  const created = await db('resources').where({ id }).first();
+  if (created.published) await notifications.resourcePublished(db, created);
+  return toResource(created);
 }
 
 /** Title, description, category, week, link and publishing (REQ-40, 46, 49). */
@@ -101,7 +104,9 @@ export async function updateResource(actor, resourceId, changes) {
     if (changes[field] !== undefined) columns[column] = changes[field];
   }
   await db('resources').where({ id: resource.id }).update(columns);
-  return toResource(await db('resources').where({ id: resource.id }).first());
+  const updated = await db('resources').where({ id: resource.id }).first();
+  if (updated.published && !resource.published) await notifications.resourcePublished(db, updated);
+  return toResource(updated);
 }
 
 /** Hides a resource from everyone (REQ-40). The record and file are kept. */
