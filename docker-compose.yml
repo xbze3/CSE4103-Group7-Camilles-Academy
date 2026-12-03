@@ -47,6 +47,7 @@ services:
 
   backend:
     build: ./backend
+    image: camilles-academy-backend
     restart: unless-stopped
     environment:
       <<: *backend-env
@@ -58,6 +59,7 @@ services:
         condition: service_healthy
 
   frontend:
+    image: camilles-academy-frontend
     build:
       context: ./frontend
       args:
@@ -73,6 +75,7 @@ services:
   # Replaces all data with the demo school. Not started by "docker compose up".
   seed:
     build: ./backend
+    image: camilles-academy-backend
     profiles: ["tools"]
     environment:
       <<: *backend-env

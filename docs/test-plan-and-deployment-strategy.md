@@ -131,17 +131,20 @@ The browser only ever talks to the frontend's origin; the session cookie is http
 
 ### 3. Setting up a machine
 
-Follow the root `README.md` ("Getting started"). In short:
+**With Docker (recommended for testing, the demo and any shared copy).** The repository includes a `docker-compose.yml` that runs MySQL 8.4, the API and the website together. On a machine with Docker:
 
-1. Install Node.js 20.12+ and MySQL 8 (or Docker: `docker run --name dia-mysql -e MYSQL_ROOT_PASSWORD=... -p 3306:3306 -d mysql:8.4`).
-2. Create the database and user (README step 2). On MySQL 8 with binary logging, run `SET PERSIST log_bin_trust_function_creators = 1;` as root.
-3. `cd backend && npm install && cp .env.example .env`, then set `DB_PASSWORD` and a long random `JWT_SECRET`.
-4. `npm run migrate && npm run seed`.
-5. `cd ../frontend && npm install`.
-6. Start the backend (`npm start` in `backend/`) and the frontend (`npm run build && npm start` in `frontend/` for the demo; `npm run dev` while developing).
-7. Open `http://localhost:3000` and sign in with an account from `frontend/DEMO_ACCOUNTS.md`.
+```bash
+git clone https://github.com/xbze3/CSE4103-Applied-Project-Prototype.git
+cd CSE4103-Applied-Project-Prototype
+docker compose up -d --build     # first run builds the images
+docker compose run --rm seed     # load the demo school
+```
 
-Anyootookeeuh Ward tests these steps on a machine that has never run the project, and records any missing step in the defect log.
+Then open `http://localhost:3000`. Migrations run automatically whenever the API starts, MySQL is configured for the audit-log triggers, and the database and uploads are kept in Docker volumes. Optional settings go in a `.env` file copied from `.env.docker.example`. The root `README.md` ("Run with Docker") lists the everyday commands and fixes for common problems.
+
+**Without Docker (for developers changing the code).** Follow the root `README.md` ("Getting started without Docker"): install Node.js 20.12+ and MySQL 8, create the database user, copy `backend/.env.example` to `.env`, run `npm run migrate` and `npm run seed`, then start the backend (`npm run dev`) and the frontend (`npm run dev`).
+
+Anyootookeeuh Ward tests the Docker steps on a machine that has never run the project, and records any missing step in the defect log.
 
 ### 4. Configuration
 
@@ -160,21 +163,21 @@ Secrets live only in `.env` (git ignores it) or in the hosting provider's secret
 ### 5. Release procedure for the demonstration
 
 1. Merge the reviewed pull request into `main`; tag it (for example `v1.0-demo`).
-2. On the demo laptop: `git pull`, `npm install` in both folders, `npm run migrate`, `npm run seed`.
-3. Run the full automated suite once (`npm test` in both folders).
-4. Build and start the frontend in production mode; start the backend.
+2. On the demo laptop: `git pull`, then `docker compose up -d --build`.
+3. Load fresh demo data: `docker compose run --rm seed`.
+4. Run the automated suites once from a development checkout (`npm test` in `backend/` and `frontend/`).
 5. Walk through the [demo video script](demo-video-script.md) once before presenting.
-6. Keep the hosted copy running as a backup, seeded the same way.
+6. Keep a second machine (or a hosted copy, section 7) running the same tag as a backup.
 
 ### 6. Database changes, backups and rollback
 
 - Schema changes are Knex migrations in `backend/src/db/migrations`; never edit one that has been shared, add a new one.
-- Before migrating anything that holds real data: back up the database (`mysqldump`) **and** the upload folder together, because files are referenced by the database.
+- Before migrating anything that holds real data: back up the database **and** the upload folder together, because files are referenced by the database. With Docker: `docker compose exec db mysqldump -u root -p dia_lms > backup.sql`, and copy the `uploads` volume.
 - Roll back a release by checking out the previous tag, restoring the backup and restarting both services. `npm run migrate:rollback` is for development only.
 
 ### 7. Hosted backup option
 
-For a copy reachable from another computer (for example during the presentation), the simplest setup is one small virtual machine with Docker running MySQL, the backend and the frontend behind HTTPS (for example Caddy).
+For a copy reachable from another computer (for example during the presentation), the simplest setup is one small virtual machine with Docker running the same `docker compose up -d --build`, behind HTTPS (for example Caddy), with `APP_URL`, `COOKIE_SECURE=true` and new passwords and `JWT_SECRET` in `.env`.
 A platform such as Render can also run both Node services with a managed MySQL database; uploaded files then need a persistent disk.
 Either way: `NODE_ENV=production`, `COOKIE_SECURE=true`, `TRUST_PROXY=true`, a fresh `JWT_SECRET`, and no demo accounts with known passwords exposed beyond the presentation.
 

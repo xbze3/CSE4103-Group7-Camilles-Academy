@@ -9,7 +9,8 @@ The requirements and design are in [`docs/`](docs/).
 
 - [Repository structure](#repository-structure)
 - [Technology](#technology)
-- [Getting started](#getting-started)
+- [Run with Docker (easiest)](#run-with-docker-easiest)
+- [Getting started without Docker (for development)](#getting-started-without-docker-for-development)
 - [Running the tests](#running-the-tests)
 - [API overview](#api-overview)
 - [Team responsibilities](#team-responsibilities)
@@ -40,7 +41,72 @@ The Design Specifications allow MongoDB Atlas or MySQL.
 MySQL was chosen because the data design (section 2.4) is relational: its tables, keys and rules (unique identifiers, no duplicate active enrolments, records kept on deactivation, audited multi-step changes) map directly onto SQL constraints and transactions.
 [`docs/database.md`](docs/database.md) explains the choice and the schema in detail.
 
-## Getting started
+## Run with Docker (easiest)
+
+This runs the whole platform (database, API and website) with nothing else to install.
+
+**You need:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows or macOS) or Docker Engine with Compose (Linux), running.
+Nothing else: no Node.js, no MySQL, no configuration.
+
+**1. Get the code and start it** (in a terminal, in the folder where you keep projects):
+
+```bash
+git clone https://github.com/xbze3/CSE4103-Applied-Project-Prototype.git
+cd CSE4103-Applied-Project-Prototype
+docker compose up -d --build
+```
+
+The first run downloads and builds everything, which takes a few minutes and needs internet access.
+Later starts take seconds.
+
+**2. Load the demo school** (once, or whenever you want to start fresh):
+
+```bash
+docker compose run --rm seed
+```
+
+**3. Open <http://localhost:3000>** and sign in with an account from [`frontend/DEMO_ACCOUNTS.md`](frontend/DEMO_ACCOUNTS.md), for example `kezia.franklin@camilles.test` (student) or `shondell.williams@camilles.test` (teacher). Every demo password is `Demo#2026`.
+
+### Everyday commands
+
+| Task | Command |
+| --- | --- |
+| Start (after the first time) | `docker compose up -d` |
+| Stop (data is kept) | `docker compose down` |
+| Get the latest code and rebuild | `git pull`, then `docker compose up -d --build` |
+| Reset to the demo school | `docker compose run --rm seed` |
+| See what is running | `docker compose ps` |
+| Read the logs | `docker compose logs -f backend` (or `frontend`, `db`) |
+| Delete everything, including all data | `docker compose down -v` |
+
+### What runs
+
+| Container | What it is | Reachable at |
+| --- | --- | --- |
+| `frontend` | The website (Next.js production build) | <http://localhost:3000> |
+| `backend` | The API; it applies database migrations every time it starts | Inside Docker only (the website forwards `/api` to it) |
+| `db` | MySQL 8.4 | Inside Docker only, so it never clashes with a MySQL already on your computer |
+
+The database and uploaded files are kept in Docker volumes (`db-data`, `uploads`), so they survive restarts and rebuilds until you run `docker compose down -v`.
+
+### Settings
+
+It works without any settings on your own computer.
+To change something (for example the port, or the passwords before running it where other people can reach it), copy [`.env.docker.example`](.env.docker.example) to `.env` in the same folder and edit it.
+
+- **Port 3000 is already in use:** set `APP_PORT=3100` and `APP_URL=http://localhost:3100` in `.env`, then `docker compose up -d`.
+- **Opening it from another computer:** set `APP_URL` to the address people type (for example `http://192.168.1.20:3000`), then `docker compose up -d`.
+- **Anywhere other people can reach:** change `DB_PASSWORD`, `DB_ROOT_PASSWORD` and `JWT_SECRET` before the first start, and use HTTPS with `COOKIE_SECURE=true`.
+
+### If something goes wrong
+
+- **"Cannot connect to the Docker daemon"** or similar: start Docker Desktop and wait until it says it is running.
+- **The website shows "The backend server is not responding"** just after starting: the API waits for MySQL, which takes up to a minute on the first start. Check `docker compose ps`; when `backend` says `healthy`, reload the page.
+- **Sign-in fails with the demo accounts:** load the demo school with `docker compose run --rm seed`.
+
+## Getting started without Docker (for development)
+
+Use this when you are changing the code and want it to reload as you edit.
 
 ### 1. Prerequisites
 

@@ -1,7 +1,7 @@
 # Backend API for Camille's Academy. Built and run by docker-compose.yml at the repository root.
 FROM node:22-bookworm-slim
 
-ENV NODE_ENV=production
+ENV NODE_ENV=production NPM_CONFIG_UPDATE_NOTIFIER=false
 WORKDIR /app
 
 # Production dependencies only. argon2 ships prebuilt binaries for this image, so no compiler is needed.
