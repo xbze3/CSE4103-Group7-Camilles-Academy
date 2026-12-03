@@ -46,7 +46,7 @@ Shared pieces live in `src/components/ui/`, and colours and motion are defined o
 | Administrator | Dashboard, Users, Campuses, Subject Classes, Enrollments, Guardian Links, Audit Logs, Settings |
 | Parent / guardian | Dashboard with linked children and their released results |
 
-Not built yet: academic reports (PDF), announcements and notifications.
+Every SRS feature has a screen, including reports (PDF), announcements and the notification bell.
 
 ## Demo data for resources and assignments
 

@@ -8,10 +8,11 @@ export const classKeys = {
   students: (id: number) => ['classes', id, 'students'] as const,
 };
 
-export function useMyClasses(status: 'active' | 'archived' | 'all' = 'active') {
+export function useMyClasses(status: 'active' | 'archived' | 'all' = 'active', enabled = true) {
   return useQuery({
     queryKey: classKeys.mine(status),
     queryFn: async () => (await api<ClassSummary[]>('/me/classes', { query: { status } })).data,
+    enabled,
   });
 }
 

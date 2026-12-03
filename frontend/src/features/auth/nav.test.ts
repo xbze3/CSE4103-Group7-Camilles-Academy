@@ -31,3 +31,19 @@ describe('role navigation', () => {
     }
   });
 });
+
+describe('reports and announcements', () => {
+  it('lets teachers and administrators open reports, but not students or parents', () => {
+    expect(canAccess('teacher', '/reports')).toBe(true);
+    expect(canAccess('admin', '/reports')).toBe(true);
+    expect(canAccess('student', '/reports')).toBe(false);
+    expect(canAccess('parent', '/reports')).toBe(false);
+  });
+
+  it('gives every role the announcements page', () => {
+    for (const role of ['admin', 'teacher', 'student', 'parent'] as const) {
+      expect(canAccess(role, '/announcements')).toBe(true);
+      expect(navFor(role).some((item) => item.href === '/announcements')).toBe(true);
+    }
+  });
+});

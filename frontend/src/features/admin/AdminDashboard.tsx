@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { AnnouncementsPanel } from '@/features/communication/Announcements';
 import { BookOpen, GraduationCap, UserCheck, Users } from 'lucide-react';
 import { QueryBoundary } from '@/components/QueryBoundary';
 import { Card, CardHeader, PageHeader, StatCard } from '@/components/ui/Layout';
@@ -118,6 +119,7 @@ export function AdminDashboard() {
             </ul>
           </Card>
         </section>
+        <AnnouncementsPanel />
       </div>
     </>
   );

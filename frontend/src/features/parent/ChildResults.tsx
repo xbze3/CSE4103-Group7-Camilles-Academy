@@ -6,6 +6,7 @@ import { Alert, EmptyState } from '@/components/ui/Feedback';
 import { PageHeader, StatCard } from '@/components/ui/Layout';
 import { averagePercent, ResultsTable } from '@/features/grading/ResultsTable';
 import { useStudentResults } from '@/features/grading/api';
+import { OwnReport } from '@/features/reports/ReportsPage';
 import { useAuth } from '@/features/auth/AuthProvider';
 import type { GuardianLink } from '@/lib/api/types';
 import { useChildren } from './api';
@@ -30,6 +31,9 @@ function Results({ link }: { link: GuardianLink }) {
                 <StatCard label="Average score" value={average === null ? 'None yet' : `${average}%`} hint="Of released results" />
               </div>
               <ResultsTable results={results} linkAttempts={false} />
+              <div className="pt-4">
+                <OwnReport studentId={link.student.id} />
+              </div>
             </div>
           );
         }}

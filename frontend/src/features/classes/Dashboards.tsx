@@ -10,6 +10,7 @@ import { AvailabilityBadge, StatusBadge } from '@/features/assessments/badges';
 import { useAssignmentsForClasses } from '@/features/assignments/api';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useMarkingQueue } from '@/features/grading/api';
+import { AnnouncementsPanel } from '@/features/communication/Announcements';
 import { cn } from '@/lib/cn';
 import { useIsDemo } from '@/lib/fallback';
 import { formatDateTime, relativeTime } from '@/lib/format';
@@ -196,6 +197,7 @@ function TeacherBody({ classes, firstName }: { classes: ClassSummary[]; firstNam
           <CourseGrid classes={classes} role="teacher" />
         </section>
         <aside className="space-y-6">
+          <AnnouncementsPanel />
           <ToMark />
           <Card>
             <CardHeader title="Recent tests" />
@@ -257,6 +259,7 @@ function StudentBody({ classes, firstName }: { classes: ClassSummary[]; firstNam
           <CourseGrid classes={classes} role="student" />
         </section>
         <aside className="space-y-6">
+          <AnnouncementsPanel />
           <Timeline classes={classes} />
         </aside>
       </div>

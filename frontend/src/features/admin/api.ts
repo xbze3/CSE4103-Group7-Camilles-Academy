@@ -32,8 +32,8 @@ export const ADMIN_KEY = ['admin'] as const;
 
 // ---- Overview ----
 
-export function useCampuses() {
-  return useQuery({ queryKey: ['admin', 'campuses'], queryFn: async () => (await api<Campus[]>('/campuses')).data });
+export function useCampuses(enabled = true) {
+  return useQuery({ queryKey: ['admin', 'campuses'], queryFn: async () => (await api<Campus[]>('/campuses')).data, enabled });
 }
 
 export function useAdminOverview(enabled: boolean) {
@@ -106,8 +106,8 @@ export interface ClassFilters {
   pageSize?: number;
 }
 
-export function useAdminClasses(filters: ClassFilters) {
-  return usePaged<ClassSummary>('classes', '/classes', { ...filters });
+export function useAdminClasses(filters: ClassFilters, enabled = true) {
+  return usePaged<ClassSummary>('classes', '/classes', { ...filters }, enabled);
 }
 
 export interface ClassBody {

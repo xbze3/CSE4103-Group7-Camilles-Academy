@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { ChevronDown, KeyRound, LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { NotificationBell } from '@/features/communication/NotificationBell';
 import { navFor } from '@/features/auth/nav';
 import { cn } from '@/lib/cn';
 import type { Role, User } from '@/lib/api/types';
@@ -187,7 +188,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link href={`/${user.role}`} className="rounded-md px-2 py-1 text-lg font-bold tracking-tight text-ink transition-colors hover:bg-slate-100">
           Camille&apos;s Academy
         </Link>
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-1">
+          <NotificationBell />
           <UserMenu
             user={user}
             signingOut={signingOut}

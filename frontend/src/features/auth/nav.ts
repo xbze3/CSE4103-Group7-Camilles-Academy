@@ -2,10 +2,12 @@ import {
   BookOpen,
   Building2,
   ClipboardList,
+  FileBarChart,
   GraduationCap,
   History,
   LayoutDashboard,
   Link2,
+  Megaphone,
   School,
   Settings,
   UserCheck,
@@ -33,6 +35,8 @@ const SHARED_ROUTES: Record<string, Role[]> = {
   attempts: ['teacher', 'student'],
   assignments: ['teacher', 'student'],
   grades: ['student'],
+  announcements: ['admin', 'teacher', 'student', 'parent'],
+  reports: ['admin', 'teacher'],
 };
 
 /** May this role open this path? Pages still check the API's own answer for each record. */
@@ -51,11 +55,14 @@ const NAV: Record<Role, NavItem[]> = {
     { label: 'My Classes', href: '/classes', icon: BookOpen },
     { label: 'Assessments', href: '/assessments', icon: ClipboardList },
     { label: 'My Grades', href: '/grades', icon: GraduationCap },
+    { label: 'Announcements', href: '/announcements', icon: Megaphone },
   ],
   teacher: [
     { label: 'Dashboard', href: '/teacher', icon: LayoutDashboard },
     { label: 'My Classes', href: '/classes', icon: BookOpen },
     { label: 'Assessments', href: '/assessments', icon: ClipboardList },
+    { label: 'Reports', href: '/reports', icon: FileBarChart },
+    { label: 'Announcements', href: '/announcements', icon: Megaphone },
   ],
   admin: [
     { label: 'Dashboard', href: '/admin', icon: LayoutDashboard },
@@ -64,10 +71,15 @@ const NAV: Record<Role, NavItem[]> = {
     { label: 'Subject Classes', href: '/admin/classes', icon: School },
     { label: 'Enrollments', href: '/admin/enrollments', icon: UserCheck },
     { label: 'Guardian Links', href: '/admin/guardian-links', icon: Link2 },
+    { label: 'Reports', href: '/reports', icon: FileBarChart },
+    { label: 'Announcements', href: '/announcements', icon: Megaphone },
     { label: 'Audit Logs', href: '/admin/audit', icon: History },
     { label: 'Settings', href: '/admin/settings', icon: Settings },
   ],
-  parent: [{ label: 'Dashboard', href: '/parent', icon: LayoutDashboard }],
+  parent: [
+    { label: 'Dashboard', href: '/parent', icon: LayoutDashboard },
+    { label: 'Announcements', href: '/announcements', icon: Megaphone },
+  ],
 };
 
 export function navFor(role: Role): NavItem[] {

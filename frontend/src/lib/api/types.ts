@@ -331,3 +331,85 @@ export interface Gradebook {
   columns: { key: string; kind: 'test' | 'assignment' | 'manual'; assessmentId?: number; assignmentId?: number; title: string; maxMarks: number; closed: boolean }[];
   rows: { student: { id: number; name: string; userCode: string }; cells: Record<string, GradebookCell>; overall: { percent: number | null; counted: number } }[];
 }
+
+export interface ReportItem {
+  kind: 'test' | 'assignment' | 'manual';
+  title: string;
+  maxMarks: number;
+  status: 'final' | 'not_final' | 'missing';
+  marks: number | null;
+  percent: number | null;
+  note?: string;
+}
+
+export interface ReportSummary {
+  percent: number | null;
+  final: number;
+  notFinal: number;
+  missing: number;
+}
+
+export interface Report {
+  generatedAt: string;
+  generatedBy: string;
+  filters: { studentId: number | null; classId: number | null; campusId: number | null; academicPeriod: string | null };
+  /** Staff reports show unreleased work as "not final"; student and parent reports never include it. */
+  includesUnreleased: boolean;
+  incomplete: boolean;
+  students: {
+    student: { id: number; name: string; userCode: string; campus: string };
+    classes: {
+      class: { id: number; code: string; name: string; subject: string; academicPeriod: string; teacher: string };
+      items: ReportItem[];
+      summary: ReportSummary;
+    }[];
+    overall: ReportSummary;
+  }[];
+}
+
+export interface ReportFilters {
+  studentId?: number;
+  classId?: number;
+  campusId?: number;
+  academicPeriod?: string;
+}
+
+export type AnnouncementAudience = 'class' | 'campus' | 'academy';
+
+export interface Announcement {
+  id: number;
+  title: string;
+  body: string;
+  audience: AnnouncementAudience;
+  class: { id: number; name: string; code: string } | null;
+  campus: { id: number; name: string } | null;
+  roles: Role[] | null;
+  status: 'published' | 'archived';
+  author: { id: number; name: string };
+  publishedAt: string;
+  updatedAt: string;
+  read?: boolean;
+}
+
+export interface NotificationItem {
+  id: string;
+  kind: 'resource_published' | 'results_released';
+  title: string;
+  link: string;
+  createdAt: string;
+  read: boolean;
+}
+
+export interface Reminder {
+  id: string;
+  kind: 'test_closing' | 'assignment_due';
+  title: string;
+  link: string;
+  dueAt: string;
+}
+
+export interface Notifications {
+  unread: number;
+  reminders: Reminder[];
+  items: NotificationItem[];
+}

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { AnnouncementsPanel } from '@/features/communication/Announcements';
 import { ChevronRight, UserRound } from 'lucide-react';
 import { QueryBoundary } from '@/components/QueryBoundary';
 import { EmptyState } from '@/components/ui/Feedback';
@@ -47,6 +48,9 @@ export function ParentDashboard() {
           )
         }
       </QueryBoundary>
+      <div className="mt-8 max-w-3xl">
+        <AnnouncementsPanel />
+      </div>
     </>
   );
 }

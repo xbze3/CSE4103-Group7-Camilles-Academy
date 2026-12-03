@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/ui/Layout';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useMyResults } from '@/features/grading/api';
 import { ResultsTable } from '@/features/grading/ResultsTable';
+import { OwnReport } from '@/features/reports/ReportsPage';
 
 export default function MyGradesPage() {
   const { user } = useAuth();
@@ -18,6 +19,9 @@ export default function MyGradesPage() {
         crumbs={[{ label: 'Dashboard', href: '/student' }, { label: 'My Grades' }]}
       />
       <QueryBoundary query={query}>{(results) => <ResultsTable results={results} linkAttempts />}</QueryBoundary>
+      <div className="mt-10">
+        <OwnReport />
+      </div>
     </>
   );
 }
