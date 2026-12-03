@@ -5,6 +5,8 @@ import type { NextConfig } from 'next';
 const backend = process.env.BACKEND_URL ?? 'http://localhost:4000';
 
 const nextConfig: NextConfig = {
+  // The Docker image runs the self-contained server that this produces (see frontend/Dockerfile).
+  output: process.env.NEXT_OUTPUT === 'standalone' ? 'standalone' : undefined,
   turbopack: { root: process.cwd() },
   experimental: {
     // Uploads pass through the /api rewrite. Next cuts proxied bodies at 10 MB by default; the

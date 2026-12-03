@@ -1,0 +1,90 @@
+# Camille's Academy E-Learning Platform: database, API and website in one command.
+#
+#   docker compose up -d --build      start everything (first run builds the images)
+#   docker compose run --rm seed      load the demo school (replaces all data)
+#   open http://localhost:3000        sign in with an account from frontend/DEMO_ACCOUNTS.md
+#
+# Every setting below has a working default for running on your own computer. To change one,
+# copy .env.docker.example to .env (next to this file) and edit it. See README.md, "Run with Docker".
+
+name: camilles-academy
+
+x-backend-env: &backend-env
+  DB_HOST: db
+  DB_PORT: 3306
+  DB_USER: dia
+  DB_PASSWORD: ${DB_PASSWORD:-dia-local-password}
+  DB_NAME: dia_lms
+  JWT_SECRET: ${JWT_SECRET:-local-only-secret-change-me-before-sharing-this-server-0123456789}
+  # The browser talks to the website on this address; state-changing requests from anywhere else are refused.
+  CORS_ORIGINS: ${APP_URL:-http://localhost:3000}
+  # Plain HTTP on your own computer. Set to true when served over HTTPS.
+  COOKIE_SECURE: ${COOKIE_SECURE:-false}
+  # Requests reach the API through the website's proxy, which passes on the real client address.
+  TRUST_PROXY: "true"
+  LOGIN_RATE_LIMIT: ${LOGIN_RATE_LIMIT:-50}
+  UPLOAD_DIR: /app/uploads
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: dia_lms
+      MYSQL_USER: dia
+      MYSQL_PASSWORD: ${DB_PASSWORD:-dia-local-password}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-dia-local-root-password}
+    # Lets the migration user create the audit log's append-only triggers (see docs/database.md).
+    command: ["--log-bin-trust-function-creators=1"]
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u dia -p$$MYSQL_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      <<: *backend-env
+      NODE_ENV: production
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        BACKEND_URL: http://backend:4000
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # One-off: docker compose run --rm seed
+  # Replaces all data with the demo school. Not started by "docker compose up".
+  seed:
+    build: ./backend
+    profiles: ["tools"]
+    environment:
+      <<: *backend-env
+      # The seed refuses to run in production mode, so this one-off runs in development mode.
+      NODE_ENV: development
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["sh", "-c", "npx knex migrate:latest && npx knex seed:run && echo 'Demo school loaded. Sign in with an account from frontend/DEMO_ACCOUNTS.md (password Demo#2026).'"]
+
+volumes:
+  db-data:
+  uploads:
