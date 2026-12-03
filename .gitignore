@@ -28,4 +28,5 @@ uploads/
 .DS_Store
 Thumbs.db
 
+# Local tool and editor files
 .mcp.json
