@@ -71,7 +71,8 @@ describe('academic reports (REQ-100 to REQ-107)', () => {
   test('filters stay within access (REQ-102)', async () => {
     const other = await signIn(world.users.diamondTeacher2);
     expectError(await other.post('/api/reports/preview').send({ classId }), 404, 'NOT_FOUND');
-    expectError(await teacher.post('/api/reports/preview').send({}), 400, 'FILTER_REQUIRED');
+    assert.equal((await teacher.post('/api/reports/preview').send({})).status, 200, 'a teacher may report on all their classes');
+    expectError(await (await signIn(world.users.academyAdmin)).post('/api/reports/preview').send({}), 400, 'FILTER_REQUIRED');
     const crane = await signIn(world.users.craneAdmin);
     expectError(await crane.post('/api/reports/preview').send({ classId }), 404, 'NOT_FOUND');
     const admin = await signIn(world.users.diamondAdmin);
@@ -102,6 +103,7 @@ describe('announcements (REQ-115 to REQ-120, REQ-122)', () => {
   test('a teacher posts to their class; enrolled students see it and it starts unread', async () => {
     const posted = await teacher.post('/api/announcements').send({ title: 'Quiz on Friday', body: 'Revise chapter 3.', audience: 'class', classId });
     assert.equal(posted.status, 201, JSON.stringify(posted.body));
+    assert.equal((await teacher.get('/api/announcements')).body.data[0].read, true, 'the author has read it');
     assert.equal(posted.body.data.author.name, 'DiamondTeacher');
 
     const seen = (await student.get('/api/announcements')).body.data;

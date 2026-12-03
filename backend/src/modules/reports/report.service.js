@@ -126,7 +126,8 @@ async function scopedEnrolments(user, { studentId, classId, campusId, academicPe
     if (!(await canViewStudent(user, studentId))) throw new ScopeDeniedError('Student');
     query.where('enrollments.student_id', studentId);
   } else {
-    if (!studentId && !classId && !campusId) {
+    // A teacher's scope is already their own classes; an administrator's can be the whole academy.
+    if (user.role === ROLES.ADMIN && !studentId && !classId && !campusId) {
       throw new BadRequestError('FILTER_REQUIRED', 'Choose a student, a class or a campus.', [{ path: 'classId', message: 'Choose a student, a class or a campus.' }]);
     }
     if (user.role === ROLES.TEACHER) {

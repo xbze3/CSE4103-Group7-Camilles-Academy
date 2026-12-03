@@ -16,7 +16,7 @@ None.
 
 ## Closed defects
 
-Found during development and the developer walk-through on 2 December 2026. Each still needs a re-test by a tester.
+Found during development and the developer walk-throughs on 2 December 2026 (DEF-09 to DEF-12 in the screen check of reports and announcements). Each still needs a re-test by a tester.
 
 | ID | Severity | Area | Steps | Expected | Actual | Fix | Re-tested by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -28,10 +28,7 @@ Found during development and the developer walk-through on 2 December 2026. Each
 | DEF-06 | Low | Marking screen | Mark a one-mark question | "1 mark" | "1 marks" | `6e99222` | |
 | DEF-07 | Low | Marking screen | Mark an attempt on a laptop-height screen | Room to read the answers | The bar at the bottom (with the feedback box) covered about a quarter of the screen | `6e99222`: feedback box moved into the page | |
 | DEF-08 | Low | Assignment page | Open an assignment as the teacher | "Late work accepted, resubmission allowed." | "Late work accepted , Resubmission allowed" | `0da8e98` | |
-
-## Environment issues (not defects in the software)
-
-| ID | Issue | Handling |
-| --- | --- | --- |
-| ENV-01 | On MySQL 8 with binary logging (including the Docker image), the migration user cannot create the audit-log triggers, and the test "entries cannot be edited or deleted" fails | Documented in `README.md` and `docs/database.md`: run `SET PERSIST log_bin_trust_function_creators = 1;` as root before migrating |
-| ENV-02 | Next.js shows a red "1 Issue" badge in development | Caused by browser extensions (such as Grammarly) editing the page; does not appear in a clean browser profile or in production mode |
+| DEF-09 | High | Reports (REQ-100, 102) | Teacher, Reports, leave the class as "All my classes", Generate report | A report for every class the teacher teaches, as the page says | Refused with "Choose a student, a class or a campus" | Only administrators must narrow the filter; a teacher's scope is already their own classes | |
+| DEF-10 | Low | Announcements (REQ-122) | Teacher posts an announcement, then opens their dashboard | Their own post is not new to them | Shown as "New" to its author | Authors count as having read their posts | |
+| DEF-11 | Low | Announcements page (REQ-122) | Open the Announcements page with unread notices | Opening a notice marks it read | Notices were shown open but stayed "New" | Notices start closed everywhere; opening one marks it read | |
+| DEF-12 | Low | Announcements page | Administrator opens Announcements | A heading that matches the list | "Posted by you" listed teachers' posts on their campuses too | Heading is "Manage announcements" for administrators; the list is full width for readers | |

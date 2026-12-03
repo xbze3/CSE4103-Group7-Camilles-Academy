@@ -1042,7 +1042,7 @@ Teachers and administrators also see work that is `not_final` (marked but not re
 
 ### `POST /api/reports/preview`
 
-Body (all optional, but staff must give `studentId`, `classId` or `campusId`): `{ "studentId", "classId", "campusId", "academicPeriod" }`.
+Body (all optional; administrators must give `studentId`, `classId` or `campusId`, while a teacher with no filter gets every class they teach): `{ "studentId", "classId", "campusId", "academicPeriod" }`.
 
 ```json
 {

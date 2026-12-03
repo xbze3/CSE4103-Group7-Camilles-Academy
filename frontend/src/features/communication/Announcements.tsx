@@ -28,10 +28,10 @@ function audienceLabel(item: Announcement): string {
   return item.audience === 'campus' ? `${who}, ${item.campus?.name ?? ''} campus` : `${who}, all campuses`;
 }
 
-/** One announcement; opening an unread one marks it read (REQ-122). */
-function AnnouncementItem({ item, compact }: { item: Announcement; compact?: boolean }) {
+/** One announcement. It starts closed, and opening an unread one marks it read (REQ-122). */
+function AnnouncementItem({ item }: { item: Announcement }) {
   const queryClient = useQueryClient();
-  const [open, setOpen] = useState(!compact);
+  const [open, setOpen] = useState(false);
   const toggle = () => {
     setOpen((value) => !value);
     if (!item.read) {
@@ -81,7 +81,7 @@ export function AnnouncementsPanel() {
       ) : (
         <ul className="divide-y divide-rule">
           {items.slice(0, 4).map((item) => (
-            <AnnouncementItem key={item.id} item={item} compact />
+            <AnnouncementItem key={item.id} item={item} />
           ))}
         </ul>
       )}
@@ -95,7 +95,7 @@ export function AnnouncementsPage() {
   const canPost = user?.role === 'teacher' || user?.role === 'admin';
   const query = useAnnouncements();
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className={cn('grid gap-6', canPost ? 'lg:grid-cols-[minmax(0,1fr)_24rem]' : 'max-w-3xl')}>
       <section className="min-w-0">
         <QueryBoundary query={query}>
           {(items) =>
@@ -221,6 +221,7 @@ function ComposeAnnouncement() {
 }
 
 function ManageAnnouncements() {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const messages = useMessages();
   const query = useManagedAnnouncements(true);
@@ -252,9 +253,13 @@ function ManageAnnouncements() {
 
   return (
     <Card>
-      <CardHeader title="Posted by you" />
+      <CardHeader title={user?.role === 'admin' ? 'Manage announcements' : 'Posted by you'} />
       {(query.data ?? []).length === 0 ? (
-        <p className="p-5 text-sm text-slate-600">Announcements you post appear here, where you can archive or remove them.</p>
+        <p className="p-5 text-sm text-slate-600">
+          {user?.role === 'admin'
+            ? 'Announcements on your campuses appear here, where you can archive or remove them.'
+            : 'Announcements you post appear here, where you can archive or remove them.'}
+        </p>
       ) : (
         <ul className="divide-y divide-rule">
           {(query.data ?? []).map((item) => (

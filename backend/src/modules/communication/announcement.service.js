@@ -95,7 +95,8 @@ export async function listForUser(user, { limit = 50 } = {}) {
       ? []
       : await db('announcement_reads').where({ user_id: user.id }).whereIn('announcement_id', rows.map((row) => row.id)).pluck('announcement_id'),
   );
-  return rows.map((row) => toAnnouncement(row, { read: read.has(row.id) }));
+  // Authors have read what they wrote.
+  return rows.map((row) => toAnnouncement(row, { read: read.has(row.id) || row.author_id === user.id }));
 }
 
 /** What a teacher or administrator has posted, archived ones included, for managing them. */
