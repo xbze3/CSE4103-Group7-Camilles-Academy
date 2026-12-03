@@ -19,7 +19,9 @@ For the demonstration, the accounts are listed in `frontend/DEMO_ACCOUNTS.md` (p
 
 **Assignments.** In a class, open the Assignments tab, read the instructions and upload your work (PDF, Word, PowerPoint, JPG or PNG, up to 50 MB). The status shows Submitted, Late or Missing. If your teacher allows it, you can upload a newer version until your work is marked.
 
-**Grades.** My Grades lists results your teachers have released, with feedback. Open a test to see each question's marks, the correct answers and your teacher's comments. Work that is still being marked does not appear.
+**Announcements and notifications.** New announcements from your teachers and campus show on your dashboard and on the Announcements page, marked "New" until you open them. The bell at the top shows new resources, released results and anything due in the next two days.
+
+**Grades.** My Grades lists results your teachers have released, with feedback. Under **Academic report**, select Preview report to see your released results by class, then Download PDF. Open a test to see each question's marks, the correct answers and your teacher's comments. Work that is still being marked does not appear.
 
 ## Teachers
 
@@ -37,11 +39,15 @@ For the demonstration, the accounts are listed in `frontend/DEMO_ACCOUNTS.md` (p
 
 **Assignments.** In a class, Assignments, create one with instructions, deadline, maximum marks, and whether late work and resubmission are allowed. Open it to see who has submitted, download work, **Mark** it (saved as a draft) and **Release marks**.
 
+**Announcements.** On the Announcements page, choose a class, write a title and message, and post it. Its students see it on their dashboards. Under "Posted by you" you can archive (hide for now) or remove it.
+
+**Reports.** On the Reports page, choose a class (or leave it empty for all your classes) and select Generate report. The preview shows each student's work by class; released marks are Final, the rest is marked Not final and does not count. Select Download PDF for a printable copy, one student per page.
+
 **Gradebook.** The class Gradebook tab shows every published test and assignment for every student. Released marks are bold; "Mark" links to work waiting for you; "Missing" means the deadline passed with nothing handed in; "Not yet" means it is not due. **Add a mark** records work done in class; release a column when it is complete.
 
 ## Parents and guardians
 
-After an administrator verifies your link to your child, your dashboard lists your children. Select **View results** to see the results their teachers have released, with feedback and the average score. You only ever see your own linked children.
+After an administrator verifies your link to your child, your dashboard lists your children. Select **View results** to see the results their teachers have released, with feedback and the average score, and **Preview report** for a printable PDF. Announcements for your campus appear on your dashboard, and the bell tells you when results are released. You only ever see your own linked children.
 
 ## Administrators
 
@@ -52,6 +58,10 @@ After an administrator verifies your link to your child, your dashboard lists yo
 **Subject Classes and Enrollments.** Create classes, assign a teacher, and enrol students. A student cannot be enrolled twice in the same class.
 
 **Guardian Links.** Link a parent to a student after checking the relationship; only verified links give access.
+
+**Announcements.** Post to one class, a whole campus, or (academy-wide administrators) every campus, and choose who sees it: students, parents, teachers or administrators.
+
+**Reports.** Generate reports for a campus or a class, preview them and download the PDF.
 
 **Audit Logs.** A permanent record of sign-ins, account changes, denied requests, tests and grade changes, filterable by date and event type.
 

@@ -1,7 +1,7 @@
 # Database Design
 
 The platform stores its data in **MySQL 8** (8.0 or 8.4 LTS).
-The schema implements the relational design in Design Specifications section 2.4: campuses, users, cross-campus access, guardian links, subject classes, enrolments, tests and questions, attempts and answers, exceptions, grades and their history, resources, assignments and submissions, the activity record, sessions, settings and the audit log.
+The schema implements the relational design in Design Specifications section 2.4: campuses, users, cross-campus access, guardian links, subject classes, enrolments, tests and questions, attempts and answers, exceptions, grades and their history, resources, assignments and submissions, the activity record, announcements and notifications, sessions, settings and the audit log.
 
 ## Why MySQL
 
@@ -47,6 +47,11 @@ erDiagram
     assignments ||--o{ assignment_submissions : receives
     assignments ||--o{ grades : "is marked in"
     users ||--o{ activity_events : "student activity"
+    users ||--o{ announcements : writes
+    subject_classes ||--o{ announcements : "class audience"
+    campuses ||--o{ announcements : "campus audience"
+    announcements ||--o{ announcement_reads : "read by"
+    users ||--o{ notifications : receives
 ```
 
 ## Tables
@@ -227,6 +232,28 @@ Also `stored_path`, `file_name`, `file_size`, `mime_type`, `submitted_at` and `l
 Append-only record of student activity (REQ-123, REQ-124, REQ-130): `student_id`, `class_id`, `category` (`platform_usage` or `assessment_participation`), `event_type` (for example `ATTEMPT_STARTED` or `RESOURCE_OPENED`), `record_type`, `record_id` and `created_at`.
 Platform usage is kept apart so that opening a resource is never presented as proof of learning.
 
+### `announcements`
+
+Notices from teachers and administrators (SRS F17).
+
+| Column | Notes |
+| --- | --- |
+| `author_id`, `title`, `body` | |
+| `audience` | `class`, `campus` or `academy`. |
+| `class_id`, `campus_id` | Set for class and campus announcements. |
+| `roles` | JSON list of roles that see a campus or academy announcement. |
+| `status` | `published`, `archived` or `removed`. Nothing is deleted. |
+| `published_at`, `updated_at` | |
+
+### `announcement_reads`
+
+Who has read which announcement (REQ-122): primary key `(announcement_id, user_id)` and `read_at`.
+
+### `notifications`
+
+In-platform notifications (REQ-121): `user_id`, `kind` (`resource_published` or `results_released`), `title`, `link` (a page in the app), `created_at` and `read_at`.
+Deadline reminders are not stored; they are worked out from tests and assignments when the list is read.
+
 ### Uploaded files
 
 Files are not stored in the database.
@@ -301,9 +328,6 @@ SET GLOBAL log_bin_trust_function_creators = 1;
 
 Then run `npm run migrate:rollback && npm run migrate`.
 
-## Not built yet
+## Conventions
 
-Announcements and notifications (SRS F17) have no tables yet.
-A future `announcements` table should reference `users.id` (author) and `campuses.id` or `subject_classes.id` (audience).
-
-Conventions: `snake_case` names, `INT UNSIGNED` foreign keys, `DATETIME(3)` timestamps in UTC, a `status` column instead of deleting rows, and the generated-column technique for "only one active row" rules.
+`snake_case` names, `INT UNSIGNED` foreign keys, `DATETIME(3)` timestamps in UTC, a `status` column instead of deleting rows, and the generated-column technique for "only one active row" rules.

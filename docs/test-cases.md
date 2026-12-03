@@ -7,10 +7,10 @@ See the [test plan](test-plan-and-deployment-strategy.md) for how and when they 
 
 ```bash
 cd backend
-npm test                 # all 238 backend tests (unit + integration against MySQL)
+npm test                 # all 247 backend tests (unit + integration against MySQL)
 npm run test:integrity   # only the 14 integrity-control cases
 cd ../frontend
-npm test                 # 58 frontend tests
+npm test                 # 60 frontend tests
 ```
 
 Integration test names carry the requirement numbers they check, for example `integrity control 3: time limit (REQ-60, REQ-64)`.
@@ -33,7 +33,9 @@ Integration test names carry the requirement numbers they check, for example `in
 | F12 Automatic marking | REQ-77 to 83 | `grading.test.js`: automatic marking, marking and releasing. `grading-rules.test.js` |
 | F13 Manual marking | REQ-84 to 91 | `grading.test.js`: marking and releasing. `assignments.test.js`: marking and releasing |
 | F14 Gradebook | REQ-92 to 99 | `grading.test.js`: gradebook. `grading-rules.test.js`: gradebook cells. `assignments.test.js`: missing work |
+| F15 Academic reports | REQ-100 to 107 | `reports-and-announcements.test.js`: academic reports (not final versus final, access, filters, PDF) |
 | F16 Parent portal | REQ-108 to 114 | `grading.test.js`: parents see their own child only. `guardians-scope.test.js`. `assignments.test.js` |
+| F17 Announcements and notifications | REQ-115 to 122 | `reports-and-announcements.test.js`: announcements, notifications. Frontend `nav.test.ts` |
 | F18 Participation | REQ-123 to 130 | `attempts.test.js`: participation results, activity events. `resources.test.js`: download recorded as platform usage |
 | F20 Administration and audit | REQ-139 to 148 | `admin.test.js`: settings, activity summary, audit log (including append-only triggers) |
 
@@ -72,3 +74,8 @@ Run with a freshly seeded database (`npm run seed`) and the accounts in `fronten
 | MT-17 | Student | Take a test at phone width (about 390 px) | Question tiles become a strip above the question; everything usable | Not run |
 | MT-18 | Student | Take a test with the keyboard only | Every control reachable with Tab and visible focus | Not run |
 | MT-19 | Teacher | Gradebook, Add a mark for class work, then Release the column | New column; bold once released | Not run |
+| MT-20 | Teacher | Reports, choose the class, Generate report, then Download PDF | Preview lists each student; unreleased work marked "Not final"; the PDF opens with one student per page | Not run (PDF checked through the API) |
+| MT-21 | Student, parent | My Grades (student) or the child's page (parent), Preview report, Download PDF | Released results only | Not run |
+| MT-22 | Teacher, student | Teacher posts an announcement to the class; student opens it from the dashboard | Student sees it marked New; after opening, it is no longer New | Not run (checked through the API) |
+| MT-23 | Administrator | Post to a campus for students and parents only | Students and parents of that campus see it; teachers and other campuses do not | Not run |
+| MT-24 | Student | Teacher publishes a resource and releases results; student opens the bell | Two notifications; "Mark all read" clears the count | Not run |

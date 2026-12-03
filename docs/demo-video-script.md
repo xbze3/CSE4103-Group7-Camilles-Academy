@@ -37,6 +37,7 @@ Target length: **12 to 14 minutes.** Record scene by scene and join the clips; i
 | 10 | Grading, gradebook and releasing results | 1:30 | Ready |
 | 11 | Parent / guardian view | 0:45 | Ready |
 | 12 | Audit log and settings | 0:45 | Ready |
+| 12a | Reports and announcements | 1:00 | Ready |
 | 13 | Testing evidence | 0:45 | Ready |
 | 14 | Wrap-up and limitations | 0:30 | Ready |
 
@@ -148,6 +149,12 @@ Show each control quickly, then show the automated tests that check them (the Ch
 - **Show:** **Audit Logs**, filtered to today: the failed sign-in from scene 2, the user created in scene 3, the test published in scene 6. Also a grade change (correct an automatic mark in scene 10) with the old and new mark. Then **Settings**: session timeout, maximum upload size, default attempt limit.
 - **Proves:** REQ-139 to 148.
 
+## 12a. Reports and announcements
+
+- **Teacher:** Reports, choose Form 4 Mathematics, Generate report. Point out "Not final" on unreleased work, then Download PDF and open it. Then Announcements: post "Quiz moved to Monday" to the class.
+- **Student:** the dashboard shows the announcement marked New; open it. Open the bell: the released result and the new resource are there.
+- **Proves:** REQ-100 to 107 (reports) and REQ-115 to 122 (announcements and notifications).
+
 ## 13. Testing evidence
 
 - **Show:** a terminal running `npm test` in `backend/` (about 200 tests) and `npm test` in `frontend/`, ending in all passing. Speed this clip up in editing.
@@ -157,7 +164,7 @@ Show each control quickly, then show the automated tests that check them (the Ch
 ## 14. Wrap-up and limitations
 
 - **Show:** a closing slide.
-- **Say:** what was delivered against the Charter, and the known limitations that the group agreed (for example announcements, PDF reports or full proctoring, if they are not built).
+- **Say:** what was delivered against the Charter (every SRS feature is built) and the known limitations, such as no remote proctoring and notifications only inside the platform.
 - **Proves:** handover and honest scope.
 
 ---

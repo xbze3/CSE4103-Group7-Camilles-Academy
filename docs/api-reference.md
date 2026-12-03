@@ -1,8 +1,7 @@
 # API Reference
 
 This is the REST API for the Camille's Academy E-Learning Management Platform prototype.
-It covers authentication, users, campuses, administration, classes, enrolment, online tests and attempts, marking and the gradebook, resources and assignments.
-The only endpoints not implemented yet are the reports, listed at the end.
+It covers authentication, users, campuses, administration, classes, enrolment, online tests and attempts, marking and the gradebook, resources, assignments, academic reports, and announcements and notifications.
 
 - Base URL (local): `http://localhost:4000/api`
 - All request and response bodies are JSON.
@@ -71,7 +70,7 @@ Every error has the same shape:
 
 | Status | Codes |
 | --- | --- |
-| 400 | `VALIDATION_ERROR`, `INVALID_JSON`, `INVALID_CAMPUS`, `INVALID_TEACHER`, `INVALID_STUDENTS`, `INVALID_GUARDIAN_LINK`, `INVALID_ACADEMY_WIDE`, `ACCESS_ROLE_MISMATCH`, `NOT_PUBLISHABLE`, `INVALID_ANSWER`, `INVALID_EXCEPTION`, `NOT_ENROLLED`, `NOT_PUBLISHED`, `INVALID_MARKS`, `FILE_REQUIRED`, `UNSUPPORTED_FILE`, `EMPTY_FILE`, `INVALID_UPLOAD`, `INVALID_RESOURCE`, `DUPLICATE_CATEGORY` |
+| 400 | `VALIDATION_ERROR`, `INVALID_JSON`, `INVALID_CAMPUS`, `INVALID_TEACHER`, `INVALID_STUDENTS`, `INVALID_GUARDIAN_LINK`, `INVALID_ACADEMY_WIDE`, `ACCESS_ROLE_MISMATCH`, `NOT_PUBLISHABLE`, `INVALID_ANSWER`, `INVALID_EXCEPTION`, `NOT_ENROLLED`, `NOT_PUBLISHED`, `INVALID_MARKS`, `FILE_REQUIRED`, `UNSUPPORTED_FILE`, `EMPTY_FILE`, `INVALID_UPLOAD`, `INVALID_RESOURCE`, `DUPLICATE_CATEGORY`, `NOTHING_TO_REPORT`, `REPORT_TOO_LARGE`, `FILTER_REQUIRED`, `STUDENT_REQUIRED`, `INVALID_ANNOUNCEMENT` |
 | 401 | `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SESSION_EXPIRED` |
 | 403 | `FORBIDDEN`, `PASSWORD_CHANGE_REQUIRED`, `CAMPUS_OUT_OF_SCOPE`, `CANNOT_MODIFY_SELF`, `ORIGIN_NOT_ALLOWED` |
 | 404 | `NOT_FOUND`, `ROUTE_NOT_FOUND` |
@@ -79,7 +78,6 @@ Every error has the same shape:
 | 413 | `PAYLOAD_TOO_LARGE`, `FILE_TOO_LARGE` |
 | 429 | `RATE_LIMITED` |
 | 500 | `INTERNAL_ERROR` |
-| 501 | `NOT_IMPLEMENTED` (the report endpoints, see the end of this page) |
 
 ### Roles and scope
 
@@ -1028,13 +1026,107 @@ Students see `marks` and `feedback` only once released. Statuses (submitted, lat
 
 Released assignment marks appear in the gradebook and in `GET /api/me/grades`.
 
-## Endpoints not implemented yet
+## Academic reports
 
-These paths are reserved so the frontend can integrate against stable URLs.
-They require a session and answer `501 NOT_IMPLEMENTED`.
+SRS F15 (REQ-100 to REQ-107).
+A report lists, for each student and class in the filter, every test, assignment and class mark from the gradebook, with a score per class and overall.
+Only released marks are **final** and count towards the scores.
+Teachers and administrators also see work that is `not_final` (marked but not released, or still being marked) and `missing` (nothing handed in by the deadline); students and parents only ever see released marks.
 
-| Area | Endpoints |
+| Who | May report on |
 | --- | --- |
-| Academic reports (SRS F15) | `POST /api/reports/preview`, `POST /api/reports/pdf` |
+| Student | Themselves (no filter needed) |
+| Parent | A verified child (`studentId` required) |
+| Teacher | Students in the classes they teach |
+| Administrator | Students on their campuses |
 
-Announcements and notifications (SRS F17) have no endpoints yet.
+### `POST /api/reports/preview`
+
+Body (all optional, but staff must give `studentId`, `classId` or `campusId`): `{ "studentId", "classId", "campusId", "academicPeriod" }`.
+
+```json
+{
+  "data": {
+    "generatedAt": "...",
+    "generatedBy": "Shondell Williams",
+    "includesUnreleased": true,
+    "incomplete": true,
+    "students": [
+      {
+        "student": { "id": 14, "name": "Marcus Griffith", "userCode": "DIA-STU-26-0002", "campus": "Diamond" },
+        "classes": [
+          {
+            "class": { "id": 3, "code": "DIA-F4-MATH", "name": "Form 4 Mathematics", "subject": "Mathematics", "academicPeriod": "2026-2027 Term 1", "teacher": "Shondell Williams" },
+            "items": [{ "kind": "test", "title": "Algebra quiz 1", "maxMarks": 5, "status": "not_final", "marks": null, "percent": null, "note": "Still being marked" }],
+            "summary": { "percent": null, "final": 0, "notFinal": 1, "missing": 0 }
+          }
+        ],
+        "overall": { "percent": null, "final": 0, "notFinal": 1, "missing": 0 }
+      }
+    ]
+  }
+}
+```
+
+A report covers at most 200 students (`400 REPORT_TOO_LARGE`). No matching students answers `400 NOTHING_TO_REPORT`.
+
+### `POST /api/reports/pdf`
+
+The same body; answers `application/pdf` as a download (`report-<user id>.pdf`), one student per page, with a note when work is not final.
+
+## Announcements and notifications
+
+SRS F17 (REQ-115 to REQ-122).
+
+### Announcement object
+
+```json
+{
+  "id": 1,
+  "title": "Quiz moved to Monday",
+  "body": "The algebra quiz is now on Monday 7 December.",
+  "audience": "class",
+  "class": { "id": 3, "name": "Form 4 Mathematics", "code": "DIA-F4-MATH" },
+  "campus": null,
+  "roles": null,
+  "status": "published",
+  "author": { "id": 5, "name": "Shondell Williams" },
+  "publishedAt": "...",
+  "updatedAt": "...",
+  "read": false
+}
+```
+
+| `audience` | Who posts | Who sees it |
+| --- | --- | --- |
+| `class` | The class teacher; administrators of its campus | Students actively enrolled in the class; its teacher; administrators of its campus |
+| `campus` | Administrators of that campus | The chosen `roles` on that campus (parents: their own campus or a verified child's) |
+| `academy` | Academy-wide administrators | The chosen `roles` on every campus |
+
+| Endpoint | Who | Notes |
+| --- | --- | --- |
+| `GET /api/announcements` | Everyone | Published announcements for the caller, newest first, each with `read` |
+| `GET /api/announcements/managed` | Teachers, administrators | What they posted (and, for administrators, their campuses'), archived ones included |
+| `POST /api/announcements` | Teachers, administrators | `{ "title", "body", "audience", "classId" \| "campusId", "roles" }`. Teachers may only post to classes they teach (`403 FORBIDDEN` for campus or academy) |
+| `PATCH /api/announcements/:id` | The author, or an administrator of its campus | Any of `title`, `body`, `status` (`published` or `archived`) |
+| `DELETE /api/announcements/:id` | The author, or an administrator of its campus | `204`; hidden from everyone, the record is kept |
+| `POST /api/announcements/:id/read` | Everyone who can see it | `204`; marks it read for the caller (REQ-122) |
+
+### Notifications
+
+`GET /api/me/notifications` (everyone):
+
+```json
+{
+  "data": {
+    "unread": 1,
+    "reminders": [{ "id": "assignment-4", "kind": "assignment_due", "title": "Essay is due soon (Form 4 English A)", "link": "/classes/4?tab=assignments", "dueAt": "..." }],
+    "items": [{ "id": "12", "kind": "results_released", "title": "Results released: Algebra quiz 1", "link": "/attempts/3", "createdAt": "...", "read": false }]
+  }
+}
+```
+
+- `items` are stored when something happens: a resource is published in one of the student's classes (`resource_published`), or results are released (`results_released`, to the student and their verified parents).
+- `reminders` (students only) are tests closing and assignments due in the next two days that the student has not finished. They are worked out each time and do not count as unread.
+
+`POST /api/me/notifications/read` with `{ "ids": [12] }` marks those read, or with `{}` marks all read (`204`).

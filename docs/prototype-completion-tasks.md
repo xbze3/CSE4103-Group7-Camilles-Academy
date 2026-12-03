@@ -5,7 +5,7 @@ Sources: `Project Charter.docx`, `CSE4103 - Applied Project - Group 7 - Project 
 
 Tick a box (`[x]`) when a task is done.
 
-**Status on 2 December 2026:** sections 1 to 5 and 7.1 to 7.2 are built and tested on the branch `feature/complete-prototype` (238 backend tests, 58 frontend tests). The testing documents are written: [test plan and deployment strategy](test-plan-and-deployment-strategy.md) (M5), [test cases](test-cases.md), [defect log](defect-log.md), [test report](test-report.md) (draft), [user guide](user-guide.md), [known limitations](known-limitations.md) and the [acceptance record](acceptance-record.md) to sign. What is left: the team runs the manual test cases (7.3) and fills in the test report (8.5), the client review (8.4), the final report and presentation (8.8), and the signatures (8.9).
+**Status on 2 December 2026:** sections 1 to 5 and 7.1 to 7.2 are built and tested on the branch `feature/complete-prototype` (247 backend tests, 60 frontend tests), and so are reports (F15) and announcements and notifications (F17), so every SRS feature is built. The testing documents are written: [test plan and deployment strategy](test-plan-and-deployment-strategy.md) (M5), [test cases](test-cases.md), [defect log](defect-log.md), [test report](test-report.md) (draft), [user guide](user-guide.md), [known limitations](known-limitations.md) and the [acceptance record](acceptance-record.md) to sign. What is left: the team runs the manual test cases (7.3) and fills in the test report (8.5), the client review (8.4), the final report and presentation (8.8), and the signatures (8.9).
 
 ## Definition of done
 
@@ -16,7 +16,7 @@ The Charter's success criteria and the Plan's acceptance evidence set the bar:
 | Core modules: user management, role-based access, resources, assessments, grading/feedback | 5 | 2 done (user management, role-based access). Assessments partly done. | All 5 built and tested |
 | User roles demonstrated: student, teacher, administrator, parent/guardian | 4 | 4 have screens. Most student, teacher and parent data is demo data. | All 4 work on real data |
 | Academic-integrity controls, each with test cases | At least 4 | 0 enforced (time limit, attempt limit and open/close dates are saved but not enforced) | 4 enforced on the server, 14 test cases (`npm run test:integrity`) |
-| Core functional requirements passing in testing | At least 90% | About REQ-1 to 36 and part of 50 to 57 | REQ-1 to 99 and 108 to 148 are built, most with automated tests; reports (REQ-100 to 107) and announcements (REQ-115 to 122) are not built. Needs the test report (8.5) |
+| Core functional requirements passing in testing | At least 90% | About REQ-1 to 36 and part of 50 to 57 | All 148 requirements built; 140 (95%) with passing automated tests. Needs the test report (8.5) |
 | Critical defects closed before the final demo | 100% | No defect log yet | No defect log yet (8.2) |
 | Handover: source, setup, guides, known limitations, presentation, acceptance record | All | Source and setup only | Source, setup, API and database docs, demo script; guides, limitations and acceptance record still to do |
 
@@ -106,8 +106,8 @@ The group must decide for each one: **build** it, or **record it as a known limi
 
 | # | Feature | SRS | State | Decision |
 | --- | --- | --- | --- | --- |
-| 6.1 | Report preview and PDF download | F15, REQ-100 to 107 | Endpoints reserved, return 501 | |
-| 6.2 | Announcements and notifications | F17, REQ-115 to 122 | Not started, no endpoints | |
+| 6.1 | Report preview and PDF download | F15, REQ-100 to 107 | Built on 2 Dec: Reports page, student and parent reports, PDF | Built |
+| 6.2 | Announcements and notifications | F17, REQ-115 to 122 | Built on 2 Dec: Announcements page, dashboard panels, notification bell | Built |
 | 6.3 | Participation view (completed, attempted, not attempted) | F18, REQ-125 to 130 | Built: each test's Results tab, and the activity record | Built |
 | 6.4 | Dashboards with real figures (upcoming tests, marking to do, published results) | F19, REQ-131 to 138 | Built from real data: Coming up, To mark, Recent tests, campus totals | Built |
 

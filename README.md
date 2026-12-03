@@ -133,7 +133,7 @@ npm run test:unit         # no database needed
 npm run test:integration
 ```
 
-The suite covers login and sessions, password changes, user management, campuses, settings, the audit log, classes, enrolment (including bulk and concurrent enrolment), cross-campus isolation, online tests and attempts, the four integrity controls, marking and the gradebook, resources and uploads, assignments, and a permission matrix that calls every endpoint as every role.
+The suite covers login and sessions, password changes, user management, campuses, settings, the audit log, classes, enrolment (including bulk and concurrent enrolment), cross-campus isolation, online tests and attempts, the four integrity controls, marking and the gradebook, resources and uploads, assignments, reports, announcements and notifications, and a permission matrix that calls every endpoint as every role.
 
 `npm run test:integrity` runs only the integrity-control test cases (time limit, attempt limit, testing window and question shuffling).
 
@@ -163,12 +163,15 @@ The full reference, with request and response bodies and error codes, is [`docs/
 | Marking and gradebook | `GET /grading/queue`, `PUT /attempts/:id/marks`, `POST /grades/publish`, `PATCH /grades/:id`, `GET /classes/:classId/gradebook`, `POST /classes/:classId/grades/manual` | Class teachers; administrators read |
 | Results | `GET /me/grades`, `GET /students/:studentId/results` | Students; parents, teachers and administrators of that student |
 | Resources | `GET` and `POST /classes/:classId/resources`, `PATCH` and `DELETE /resources/:id`, `PUT /resources/:id/file`, `GET /resources/:id/download`, categories under `/classes/:classId/categories` | Class teachers; enrolled students read and download |
+| Reports | `POST /reports/preview`, `POST /reports/pdf` | Teachers and administrators; students (own) and parents (their child) |
+| Announcements | `GET`, `POST /announcements`, `GET /announcements/managed`, `PATCH` and `DELETE /announcements/:id`, `POST /announcements/:id/read` | Everyone reads; teachers and administrators post |
+| Notifications | `GET /me/notifications`, `POST /me/notifications/read` | Everyone |
 | Assignments | `GET`, `POST` and `PATCH /classes/:classId/assignments`, `POST` and `GET /assignments/:id/submissions`, `GET /submissions/:id/download`, `PUT /submissions/:id/grade`, `POST /assignments/:id/grades/release` | Class teachers; enrolled students submit |
 
 Responses use `{ "data": ... }` (plus `meta` for paginated lists); errors use `{ "error": { "code", "message", "details", "requestId" } }`.
 Records outside a user's campuses, classes or linked children answer `404`, so changing an id in a request never reveals another campus's data.
 
-Only the report endpoints (`POST /reports/preview`, `POST /reports/pdf`) are still `501 Not Implemented` placeholders.
+Every endpoint in the Design Specifications is implemented.
 
 ## Team responsibilities
 

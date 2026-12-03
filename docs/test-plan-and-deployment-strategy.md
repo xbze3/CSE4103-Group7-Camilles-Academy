@@ -29,7 +29,9 @@ Related documents: [test cases](test-cases.md), [defect log](defect-log.md), [te
 | Assessments | F9 test creation, F10 taking tests, F11 assignments, F18 participation |
 | Grading and feedback | F12 automatic marking, F13 manual marking, F14 gradebook, F19 dashboards |
 
-**Out of scope:** academic reports and PDF download (F15) and announcements and notifications (F17), which are not built (see [known limitations](known-limitations.md)); load and performance testing beyond a class-sized group; production hosting (excluded by the Project Plan).
+Also in scope: academic reports with PDF download (F15) and announcements and notifications (F17), added on 2 December.
+
+**Out of scope:** load and performance testing beyond a class-sized group; production hosting (excluded by the Project Plan).
 
 ### 3. Test levels
 
