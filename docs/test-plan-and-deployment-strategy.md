@@ -154,7 +154,7 @@ Anyootookeeuh Ward tests the Docker steps on a machine that has never run the pr
 | `JWT_SECRET` | Long random value, different per environment | Never committed |
 | `COOKIE_SECURE` | `true` when served over HTTPS | |
 | `CORS_ORIGINS` | The frontend's address | |
-| `TRUST_PROXY` | `true` behind a hosting proxy | So rate limits see real client addresses |
+| `TRUST_PROXY` | `1` in Docker (the website is one proxy); add one for each proxy in front, such as Caddy or a hosting load balancer | So rate limits see real client addresses. `true` is refused, because it trusts addresses a client makes up (DEF-13) |
 | `UPLOAD_DIR` | Default `uploads` | Must be on persistent storage |
 | `uploadMaxSizeMb` (setting) | 50 | Changed by an academy-wide administrator in Settings |
 
@@ -179,7 +179,7 @@ Secrets live only in `.env` (git ignores it) or in the hosting provider's secret
 
 For a copy reachable from another computer (for example during the presentation), the simplest setup is one small virtual machine with Docker running the same `docker compose up -d --build`, behind HTTPS (for example Caddy), with `APP_URL`, `COOKIE_SECURE=true` and new passwords and `JWT_SECRET` in `.env`.
 A platform such as Render can also run both Node services with a managed MySQL database; uploaded files then need a persistent disk.
-Either way: `NODE_ENV=production`, `COOKIE_SECURE=true`, `TRUST_PROXY=true`, a fresh `JWT_SECRET`, and no demo accounts with known passwords exposed beyond the presentation.
+Either way: `NODE_ENV=production`, `COOKIE_SECURE=true`, `TRUST_PROXY` set to the number of proxies in front of the API (section 4), a fresh `JWT_SECRET`, and no demo accounts with known passwords exposed beyond the presentation.
 
 ### 8. Before a real launch (out of scope for the prototype)
 

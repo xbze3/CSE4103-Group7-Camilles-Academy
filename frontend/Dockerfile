@@ -19,8 +19,11 @@ WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
+# Adds each visitor's real address to X-Forwarded-For before Next.js passes /api requests on,
+# so the backend's login limits cannot be dodged with a made-up header (DEF-13).
+COPY --from=build --chown=node:node /app/forward-client-address.mjs ./
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=5s --start-period=20s --retries=6 \
   CMD node -e "fetch('http://127.0.0.1:3000/login').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
-CMD ["node", "server.js"]
+CMD ["node", "--import", "./forward-client-address.mjs", "server.js"]

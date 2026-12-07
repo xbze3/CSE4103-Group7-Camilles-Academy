@@ -15,6 +15,14 @@ const booleanString = z
   .enum(['true', 'false', '1', '0'])
   .transform((value) => value === 'true' || value === '1');
 
+// How many proxies in front of the API add the client's address to X-Forwarded-For. Express
+// then takes the address that many entries from the right, which a client cannot forge.
+// "true" would believe the whole header, including entries the client wrote, so it is refused.
+const trustProxyHops = z
+  .string()
+  .regex(/^(false|\d+)$/, 'Use false, or the number of proxies in front of the API (for example 1)')
+  .transform((value) => (value === 'false' ? 0 : Number(value)));
+
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
@@ -29,8 +37,9 @@ const schema = z.object({
   SESSION_MAX_AGE_HOURS: z.coerce.number().positive().default(12),
   COOKIE_SECURE: booleanString.optional(),
   CORS_ORIGINS: z.string().default('http://localhost:5173,http://localhost:3000'),
-  TRUST_PROXY: booleanString.default(false),
+  TRUST_PROXY: trustProxyHops.default('false'),
   LOGIN_RATE_LIMIT: z.coerce.number().int().positive().default(20),
+  LOGIN_ACCOUNT_RATE_LIMIT: z.coerce.number().int().positive().default(10),
   UPLOAD_DIR: z.string().min(1).optional(),
 });
 
@@ -62,12 +71,14 @@ export const config = Object.freeze({
     cookieName: 'dia_session',
     cookieSecure: env.COOKIE_SECURE ?? env.NODE_ENV === 'production',
     loginRateLimit: env.LOGIN_RATE_LIMIT,
+    loginAccountRateLimit: env.LOGIN_ACCOUNT_RATE_LIMIT,
   }),
   corsOrigins: Object.freeze(
     env.CORS_ORIGINS.split(',')
       .map((origin) => origin.trim())
       .filter(Boolean),
   ),
+  // 0 means requests come straight from clients. Express treats false and 0 the same.
   trustProxy: env.TRUST_PROXY,
   // Uploaded resources and submissions. Kept out of git (see .gitignore).
   uploadDir: path.resolve(backendRoot, env.UPLOAD_DIR ?? 'uploads'),

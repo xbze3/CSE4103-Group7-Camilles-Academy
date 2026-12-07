@@ -20,9 +20,11 @@ x-backend-env: &backend-env
   CORS_ORIGINS: ${APP_URL:-http://localhost:3000}
   # Plain HTTP on your own computer. Set to true when served over HTTPS.
   COOKIE_SECURE: ${COOKIE_SECURE:-false}
-  # Requests reach the API through the website's proxy, which passes on the real client address.
-  TRUST_PROXY: "true"
+  # Requests reach the API through one proxy, the website, which adds the real client address
+  # last in X-Forwarded-For (frontend/forward-client-address.mjs). Trust that one entry only.
+  TRUST_PROXY: "1"
   LOGIN_RATE_LIMIT: ${LOGIN_RATE_LIMIT:-50}
+  LOGIN_ACCOUNT_RATE_LIMIT: ${LOGIN_ACCOUNT_RATE_LIMIT:-10}
   UPLOAD_DIR: /app/uploads
 
 services:

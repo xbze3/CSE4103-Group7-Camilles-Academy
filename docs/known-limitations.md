@@ -19,7 +19,8 @@ Every SRS feature (F1 to F20) is built. Reports (F15) and announcements and noti
 - **Dates are shown in the browser's time zone**, and deadlines are stored in UTC. All four campuses are in one time zone, so this does not show in practice.
 - **Gradebook overall score** is a simple percentage of the marks available in work that has marks. There is no weighting of tests against assignments.
 - **One grade per assignment per student.** A resubmission replaces the work to be marked; earlier versions are kept but not marked separately.
-- **Not load tested** beyond class-sized groups.
+- **Load.** Measured on one 4-thread laptop running the database, API, website and the test client together (6 December 2026): with 100 requests at once, the slowest 5% take about 2 to 2.7 seconds; with 200 at once, 3.2 to 4.6 seconds, over the 3-second target. The API and the website each run as a single Node.js process, and both were at a full CPU core, so a larger server or more API processes would be needed for that many users at the same moment. It has not been tested on separate machines.
+- **Shared addresses share a login limit.** Sign-in attempts are limited per address (`LOGIN_RATE_LIMIT`, 50 in Docker) and failed ones per account (`LOGIN_ACCOUNT_RATE_LIMIT`, 10). Everyone behind one school network address shares the first limit. When running Docker Desktop on Windows or macOS, every browser on the host computer also shows up as one address.
 
 ## Prototype only
 

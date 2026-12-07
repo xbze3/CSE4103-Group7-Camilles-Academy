@@ -152,7 +152,7 @@ Returns `200 { "data": { "status": "ok", "database": "ok" } }`, or `503` with `"
 
 ### `POST /api/auth/login`
 
-Public, limited to `LOGIN_RATE_LIMIT` attempts per IP address per 15 minutes (`429 RATE_LIMITED` after that).
+Public, limited to `LOGIN_RATE_LIMIT` attempts per IP address and `LOGIN_ACCOUNT_RATE_LIMIT` failed attempts per identifier (user ID or email, any case) per 15 minutes (`429 RATE_LIMITED` after that; successful logins do not count towards the per-identifier limit).
 
 ```json
 { "identifier": "DIA-STU-26-0001 or kezia.franklin@camilles.test", "password": "..." }
